@@ -3,330 +3,360 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Macro Signal Board</title>
+<title>MacroBoard — Signal Terminal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <style>
 :root{
-  --bg:#080B0F;--bg2:#0D1117;--bg3:#131920;--bg4:#1A222C;--bg5:#1F2937;
-  --border:#1E2733;--bord2:#263040;--bord3:#2E3A4A;
-  --text:#C9D1DC;--text2:#7A8A9A;--text3:#3D4D5C;
-  --acc:#00D4A8;--acc2:#00AA85;
-  --red:#E8394A;--red2:#B52835;--red3:#2A0C10;
-  --green:#00C087;--green2:#009968;
-  --gold:#F0B429;--gold2:#C89018;--gold3:#2A1E00;
-  --blue:#3D9EFF;--blue2:#1E3A5F;
-  --purple:#9D71FF;--purp2:#3D2A6E;
-  --orange:#FF7A3D;--orange2:#2A1A0A;
-  --mono:'IBM Plex Mono',monospace;
-  --sans:'IBM Plex Sans',sans-serif;
+  --void:#06080B;--panel:#0D131B;--panel2:#111926;--panel3:#161F2C;
+  --line:#1B242F;--line2:#242F3D;--line3:#303C4C;
+  --ink:#E7ECF2;--ink-dim:#7C8798;--ink-faint:#3A4552;
+  --signal:#00E6B8;--signal-dim:#00A67F;--signal-glow:rgba(0,230,184,.4);
+  --amber:#FFB020;--amber-dim:#C98A18;--amber-glow:rgba(255,176,32,.35);
+  --loss:#FF4D5E;--loss-dim:#C7303F;--loss-glow:rgba(255,77,94,.35);
+  --purple:#9D71FF;--purp-bg:#241653;
+  --blue:#3D9EFF;--blue-bg:#122B4A;
+  --orange:#FF7A45;--orange-bg:#2A1608;
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;
+  --r-xs:2px;--r-sm:4px;--r-md:8px;--r-lg:14px;--r-full:999px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden;font-size:13px}
+body{
+  background-color:var(--void);color:var(--ink);font-family:var(--sans);
+  min-height:100vh;overflow-x:hidden;font-size:13px;
+  font-feature-settings:"tnum" 1;
+  background-image:
+    radial-gradient(ellipse 1100px 700px at 50% -8%, rgba(0,230,184,.06), transparent 60%),
+    radial-gradient(ellipse 700px 500px at 100% 105%, rgba(255,176,32,.04), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.012) 0px, rgba(255,255,255,.012) 1px, transparent 1px, transparent 3px);
+  background-attachment:fixed;
+}
+::selection{background:var(--signal);color:#001A14}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px;border-radius:2px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--void)}
+::-webkit-scrollbar-thumb{background:var(--line3);border-radius:var(--r-full);border:2px solid var(--void)}
+::-webkit-scrollbar-thumb:hover{background:var(--ink-faint)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(255,77,94,.5)}70%{box-shadow:0 0 0 6px rgba(255,77,94,0)}100%{box-shadow:0 0 0 0 rgba(255,77,94,0)}}
 
 /* ── TOP BAR ── */
 .topbar{
-  height:38px;background:var(--bg2);border-bottom:1px solid var(--border);
+  height:38px;background:rgba(13,19,27,.85);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
   display:flex;align-items:center;justify-content:space-between;
   padding:0 16px;gap:12px;position:sticky;top:0;z-index:30;
+  box-shadow:0 1px 0 0 rgba(0,230,184,.08);
 }
 .topbar-left{display:flex;align-items:center;gap:16px}
 .topbar-right{display:flex;align-items:center;gap:14px}
-.logo{display:flex;align-items:center;gap:7px}
+.logo{display:flex;align-items:center;gap:8px}
 .logo-sq{
-  width:22px;height:22px;background:var(--acc);border-radius:3px;
+  width:22px;height:22px;border-radius:5px;
+  background:linear-gradient(135deg,var(--signal),var(--signal-dim));
   display:flex;align-items:center;justify-content:center;
-  font-family:var(--mono);font-size:10px;font-weight:700;color:#000;
+  font-family:var(--mono);font-size:10px;font-weight:700;color:#00160F;
+  box-shadow:0 0 12px var(--signal-glow);
 }
-.logo-text{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text)}
-.topbar-divider{width:1px;height:18px;background:var(--border)}
+.logo-text-group{display:flex;flex-direction:column;line-height:1}
+.logo-text{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.logo-eyebrow{font-family:var(--mono);font-size:7.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-faint);margin-top:1px}
+.topbar-divider{width:1px;height:18px;background:var(--line)}
 
-/* Clock Area */
 .clock-group{display:flex;align-items:center;gap:10px}
 .clock-local{display:flex;flex-direction:column;align-items:flex-start}
-.clock-time{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text);letter-spacing:.05em;line-height:1}
-.clock-tz{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.1em;margin-top:2px}
-.clock-utc-group{display:flex;flex-direction:column;align-items:flex-start;padding-left:10px;border-left:1px solid var(--border)}
-.clock-utc{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.04em;line-height:1}
-.clock-utc-label{font-size:8px;color:var(--text3);opacity:.5;margin-top:2px;letter-spacing:.1em}
+.clock-time{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--ink);letter-spacing:.05em;line-height:1}
+.clock-tz{font-family:var(--mono);font-size:9px;color:var(--ink-faint);letter-spacing:.1em;margin-top:2px}
+.clock-utc-group{display:flex;flex-direction:column;align-items:flex-start;padding-left:10px;border-left:1px solid var(--line)}
+.clock-utc{font-family:var(--mono);font-size:10px;color:var(--ink-faint);letter-spacing:.04em;line-height:1}
+.clock-utc-label{font-size:8px;color:var(--ink-faint);opacity:.6;margin-top:2px;letter-spacing:.1em}
 
-/* Sessions */
 .sessions{display:flex;gap:3px;align-items:center}
 .sesh{
-  padding:0 6px;height:18px;border-radius:2px;
+  padding:0 6px;height:19px;border-radius:var(--r-sm);
   font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.08em;
-  border:1px solid var(--border);color:var(--text3);
+  border:1px solid var(--line);color:var(--ink-faint);
   display:flex;align-items:center;gap:3px;transition:all .3s;white-space:nowrap;
 }
 .sesh-dot{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.4;flex-shrink:0}
 .sesh.active .sesh-dot{opacity:1;animation:blink 2s infinite}
-.sesh.syd{border-color:#3D4D5C}
-.sesh.syd.active{background:#1A2230;border-color:#6B7A8A;color:#99AABB}
-.sesh.tok{border-color:#1E3A5F}
-.sesh.tok.active{background:#0D2040;border-color:#3D9EFF;color:#3D9EFF}
+.sesh.syd{border-color:#2A3442}
+.sesh.syd.active{background:#182230;border-color:#6B7A8A;color:#9AABBB}
+.sesh.tok{border-color:var(--blue-bg)}
+.sesh.tok.active{background:#0D2040;border-color:var(--blue);color:var(--blue)}
 .sesh.lon{border-color:#2A1E00}
-.sesh.lon.active{background:#1E1600;border-color:#F0B429;color:#F0B429}
+.sesh.lon.active{background:#1E1600;border-color:var(--amber);color:var(--amber)}
 .sesh.ny{border-color:#2A0C10}
-.sesh.ny.active{background:#1A0508;border-color:#E8394A;color:#E8394A}
+.sesh.ny.active{background:#1A0508;border-color:var(--loss);color:var(--loss)}
 
-.live-badge{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:.15em;color:var(--acc)}
-.live-dot{width:5px;height:5px;border-radius:50%;background:var(--acc);animation:blink 2s infinite;box-shadow:0 0 5px var(--acc)}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.live-badge{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:.15em;color:var(--signal)}
+.live-dot{width:5px;height:5px;border-radius:50%;background:var(--signal);animation:blink 2s infinite;box-shadow:0 0 6px var(--signal)}
 
 /* ── NAV ── */
 .nav{
-  background:var(--bg2);border-bottom:1px solid var(--border);
-  padding:0 16px;display:flex;gap:0;
+  background:rgba(13,19,27,.7);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+  padding:0 16px;display:flex;gap:2px;
   position:sticky;top:38px;z-index:29;
 }
 .nav-item{
-  padding:0 16px;height:34px;font-size:11px;font-weight:600;letter-spacing:.08em;
+  padding:0 16px;height:34px;font-size:11px;font-weight:600;letter-spacing:.07em;
   text-transform:uppercase;cursor:pointer;border:none;background:transparent;
-  color:var(--text3);font-family:var(--sans);border-bottom:2px solid transparent;
+  color:var(--ink-faint);font-family:var(--sans);border-bottom:2px solid transparent;
   transition:all .15s;display:flex;align-items:center;gap:6px;
 }
-.nav-item:hover{color:var(--text2)}
-.nav-item.on{color:var(--acc);border-bottom-color:var(--acc)}
+.nav-item:hover{color:var(--ink-dim);background:rgba(255,255,255,.02)}
+.nav-item.on{color:var(--signal);border-bottom-color:var(--signal);text-shadow:0 0 14px var(--signal-glow)}
 
-/* ── TAB ── */
 .tab-pane{display:none}
-.tab-pane.on{display:block}
+.tab-pane.on{display:block;animation:fadeSlide .28s ease}
+
+/* ═══════ REMINDER PANEL ═══════ */
+.reminder-panel{max-width:1200px;margin:0 auto;padding:14px 16px 0}
+.rem-hero{
+  background:linear-gradient(180deg, rgba(255,176,32,.05), transparent 55%), var(--panel);
+  border:1px solid var(--line);border-radius:var(--r-lg);
+  padding:16px 22px;display:flex;align-items:center;justify-content:space-between;
+  gap:18px;margin-bottom:8px;position:relative;overflow:hidden;
+}
+.rem-hero::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--amber),transparent)}
+.rem-hero-left{display:flex;flex-direction:column;gap:5px;min-width:0}
+.rem-hero-label{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-faint)}
+.rem-hero-name{font-size:18px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rem-hero-sub{font-size:10px;color:var(--ink-faint);font-family:var(--mono)}
+.rem-ring{
+  width:96px;height:96px;border-radius:50%;flex-shrink:0;
+  background:conic-gradient(var(--amber) calc(var(--rem-pct,0)*1%), var(--line) 0);
+  display:flex;align-items:center;justify-content:center;padding:5px;
+}
+.rem-ring-inner{
+  width:100%;height:100%;border-radius:50%;background:var(--panel2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+}
+.rem-hero-num{font-family:var(--mono);font-size:28px;font-weight:700;color:var(--amber);line-height:1;text-shadow:0 0 18px var(--amber-glow)}
+.rem-hero-unit{font-family:var(--mono);font-size:8.5px;color:var(--ink-faint);letter-spacing:.05em}
+
+.rem-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px}
+.rem-card{
+  position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);
+  padding:11px 16px;overflow:visible;
+}
+.rem-card::before,.rem-card::after{content:'';position:absolute;top:50%;transform:translateY(-50%);width:14px;height:14px;background:var(--void);border-radius:50%;border:1px solid var(--line)}
+.rem-card::before{left:-8px}
+.rem-card::after{right:-8px}
+.rem-card-label{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px;padding-bottom:6px;border-bottom:1px dashed var(--line2)}
+.rem-card-date{font-size:14px;font-weight:700;color:var(--ink)}
+.rem-card-days{font-family:var(--mono);font-size:10.5px;color:var(--amber);font-weight:700;margin-top:3px}
+
+.rem-focus{
+  background:rgba(255,176,32,.06);border:1px solid var(--amber-dim);border-radius:var(--r-md);
+  padding:10px 16px;font-size:11.5px;color:var(--ink-dim);margin-bottom:14px;line-height:1.6;
+}
+.rem-focus b{color:var(--amber);font-weight:700}
+.rem-verified{font-family:var(--mono);font-size:9px;color:var(--ink-faint);margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.rem-verified a{color:var(--ink-faint)}
 
 /* ═══════ SIGNAL BOARD ═══════ */
 .sb-toolbar{
-  background:var(--bg2);border-bottom:1px solid var(--border);
+  background:rgba(13,19,27,.7);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
   padding:8px 16px;display:flex;flex-direction:column;gap:6px;
   position:sticky;top:72px;z-index:28;
 }
 .sb-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.sb-label{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);font-family:var(--mono);white-space:nowrap;min-width:64px}
+.sb-label{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint);font-family:var(--mono);white-space:nowrap;min-width:64px}
 .pill{
-  padding:0 9px;height:22px;font-size:10px;font-weight:600;letter-spacing:.06em;
-  border:1px solid var(--border);border-radius:2px;cursor:pointer;
-  background:transparent;color:var(--text3);font-family:var(--sans);transition:all .12s;
+  padding:0 10px;height:22px;font-size:10px;font-weight:600;letter-spacing:.05em;
+  border:1px solid var(--line);border-radius:var(--r-full);cursor:pointer;
+  background:transparent;color:var(--ink-faint);font-family:var(--sans);transition:all .12s;
 }
-.pill:hover{color:var(--text);border-color:var(--bord2)}
-.pill.on{background:var(--bg4);border-color:var(--bord3);color:var(--text)}
-.pill-ind{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.04em;height:22px;padding:0 8px}
-.pill-ind.on{border-color:var(--acc);color:var(--acc);background:#001A14}
-.dir-pill-up{border-color:var(--bord3);color:var(--text3)}
-.dir-pill-up.on{border-color:var(--green);color:var(--green);background:#001A0F}
-.dir-pill-dn{border-color:var(--bord3);color:var(--text3)}
-.dir-pill-dn.on{border-color:var(--red);color:var(--red);background:var(--red3)}
+.pill:hover{color:var(--ink);border-color:var(--line3)}
+.pill.on{background:var(--panel3);border-color:var(--line3);color:var(--ink)}
+.pill-ind{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.03em;height:22px;padding:0 9px;border-radius:var(--r-sm)}
+.pill-ind.on{border-color:var(--signal-dim);color:var(--signal);background:rgba(0,230,184,.08);box-shadow:0 0 10px -3px var(--signal-glow)}
+.dir-pill-up{border-color:var(--line3);color:var(--ink-faint)}
+.dir-pill-up.on{border-color:var(--signal-dim);color:var(--signal);background:rgba(0,230,184,.08)}
+.dir-pill-dn{border-color:var(--line3);color:var(--ink-faint)}
+.dir-pill-dn.on{border-color:var(--loss-dim);color:var(--loss);background:rgba(255,77,94,.08)}
 
-/* Insight bar */
 .insight-bar{
-  background:var(--bg3);border-bottom:1px solid var(--border);
-  padding:7px 16px;display:flex;align-items:center;gap:10px;
+  background:var(--panel);border-bottom:1px solid var(--line);
+  padding:8px 16px;display:flex;align-items:center;gap:10px;border-left:2px solid var(--signal);
 }
-.ib-indicator{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--acc);background:#001A14;border:1px solid var(--acc2);border-radius:2px;padding:1px 6px;flex-shrink:0}
-.ib-title{font-size:11px;font-weight:700;color:var(--text);flex-shrink:0}
-.ib-sep{width:1px;height:12px;background:var(--border);flex-shrink:0}
-.ib-desc{font-size:11px;color:var(--text2);line-height:1.4}
+.ib-indicator{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--signal);background:rgba(0,230,184,.08);border:1px solid var(--signal-dim);border-radius:var(--r-sm);padding:2px 7px;flex-shrink:0}
+.ib-title{font-size:11.5px;font-weight:700;color:var(--ink);flex-shrink:0}
+.ib-sep{width:1px;height:12px;background:var(--line)}
+.ib-desc{font-size:11px;color:var(--ink-dim);line-height:1.4}
 
-/* Board layout */
 .board-wrap{max-width:1200px;margin:0 auto;padding:14px 16px 60px}
-.legend-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border)}
-.leg-item{display:flex;align-items:center;gap:4px}
-.leg-note{font-size:9px;color:var(--text3)}
+.legend-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.leg-item{display:flex;align-items:center;gap:5px}
+.leg-note{font-size:9px;color:var(--ink-faint)}
 
-.sec-wrap{margin-bottom:18px}
-.sec-header{display:flex;align-items:center;gap:8px;margin-bottom:6px;padding:4px 0;border-bottom:1px solid var(--border)}
-.sec-name{font-size:9px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--text3);font-family:var(--mono)}
-.sec-count{font-size:9px;color:var(--text3);font-family:var(--mono)}
-.asset-grid{display:grid;gap:4px}
+.sec-wrap{margin-bottom:20px}
+.sec-header{display:flex;align-items:center;gap:8px;margin-bottom:7px;padding:4px 0;border-bottom:1px solid var(--line)}
+.sec-icon{color:var(--signal-dim);font-size:11px}
+.sec-name{font-size:9px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);font-family:var(--mono)}
+.sec-count{font-size:9px;color:var(--ink-faint);font-family:var(--mono)}
+.asset-grid{display:grid;gap:6px}
 .g2{grid-template-columns:repeat(2,1fr)}
 .g3{grid-template-columns:repeat(3,1fr)}
 .g4{grid-template-columns:repeat(4,1fr)}
 
-/* Asset card — Bloomberg-style compact */
 .card{
-  background:var(--bg2);border:1px solid var(--border);border-radius:3px;
-  padding:8px 10px;transition:border-color .15s,background .15s;
-  display:flex;flex-direction:column;gap:5px;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);
+  padding:10px 12px;transition:transform .15s ease,border-color .15s ease,background .15s ease;
+  display:flex;flex-direction:column;gap:7px;animation:fadeSlide .3s ease backwards;
 }
-.card:hover{background:var(--bg3);border-color:var(--bord2)}
-.card-strong-up{border-left:2px solid var(--acc)}
-.card-strong-dn{border-left:2px solid var(--red)}
-.card-row1{display:flex;align-items:center;justify-content:space-between}
-.c-ticker{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--text);letter-spacing:.03em}
-.c-sub{font-size:9px;color:var(--text3);margin-top:1px}
+.card:hover{background:var(--panel2);border-color:var(--line3);transform:translateY(-1px)}
+.card-strong-up{border-color:rgba(0,230,184,.3);background:linear-gradient(180deg,rgba(0,230,184,.05),transparent 45%),var(--panel)}
+.card-strong-dn{border-color:rgba(255,77,94,.3);background:linear-gradient(180deg,rgba(255,77,94,.05),transparent 45%),var(--panel)}
+.card-row1{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.c-ticker{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink);letter-spacing:.03em}
+.c-sub{font-size:9px;color:var(--ink-faint);margin-top:1px}
 
-/* Badges */
-.badge{display:inline-flex;align-items:center;font-size:9px;font-weight:700;font-family:var(--mono);padding:1px 5px;border-radius:1px;letter-spacing:.05em;white-space:nowrap}
-.b-s2{background:#001E15;color:#00D4A8;border:1px solid #005A3A}
-.b-s1{background:#001208;color:#00C087;border:1px solid #003D22}
-.b-n0{background:var(--bg4);color:var(--text3);border:1px solid var(--border)}
-.b-m1{background:#1A0508;color:#E05060;border:1px solid #5A1820}
-.b-m2{background:var(--red3);color:#E8394A;border:1px solid #7A1525}
-.b-na{color:var(--text3);font-size:10px;font-family:var(--mono)}
+.badge{display:inline-flex;align-items:center;font-size:9px;font-weight:700;font-family:var(--mono);padding:2px 7px;border-radius:var(--r-full);letter-spacing:.04em;white-space:nowrap;border:1px solid transparent}
+.b-s2{background:rgba(0,230,184,.14);color:var(--signal);border-color:rgba(0,230,184,.4);box-shadow:0 0 10px -3px var(--signal-glow)}
+.b-s1{background:rgba(0,230,184,.06);color:var(--signal-dim);border-color:rgba(0,166,127,.35)}
+.b-n0{background:var(--panel3);color:var(--ink-dim);border-color:var(--line2)}
+.b-m1{background:rgba(255,77,94,.07);color:#ff8891;border-color:rgba(255,77,94,.3)}
+.b-m2{background:rgba(255,77,94,.15);color:var(--loss);border-color:rgba(255,77,94,.45);box-shadow:0 0 10px -3px var(--loss-glow)}
+.b-na{color:var(--ink-faint);font-size:10px;font-family:var(--mono)}
 
-/* Prob bar */
-.prob-bar-wrap{display:flex;align-items:center;gap:6px}
-.prob-bar-track{flex:1;height:2px;background:var(--bg5);border-radius:1px}
-.prob-bar-fill{height:100%;border-radius:1px}
-.pb-up{background:var(--acc)}
-.pb-dn{background:var(--red)}
-.pb-n{background:var(--text3)}
-.prob-pct{font-family:var(--mono);font-size:9px;color:var(--text3);flex-shrink:0;width:26px;text-align:right}
-.c-reason{font-size:9px;color:var(--text3);line-height:1.4;padding-top:3px;border-top:1px solid var(--border)}
+.sig-row{display:flex;align-items:center;gap:8px}
+.sig-meter{display:flex;align-items:flex-end;gap:2px;height:19px}
+.sig-bar{width:4px;border-radius:1px;background:var(--line2);transition:background .2s}
+.sig-bar:nth-child(1){height:6px}
+.sig-bar:nth-child(2){height:10px}
+.sig-bar:nth-child(3){height:13px}
+.sig-bar:nth-child(4){height:16px}
+.sig-bar:nth-child(5){height:19px}
+.sig-bar.lit-up{background:var(--signal);box-shadow:0 0 6px var(--signal-glow)}
+.sig-bar.lit-dn{background:var(--loss);box-shadow:0 0 6px var(--loss-glow)}
+.sig-pct{font-family:var(--mono);font-size:9.5px;color:var(--ink-dim);margin-left:auto}
+.c-reason{font-size:9.5px;color:var(--ink-dim);line-height:1.5;padding-top:6px;border-top:1px dashed var(--line)}
 
 /* ═══════ SHOCKS ═══════ */
 .shocks-page{max-width:1200px;margin:0 auto;padding:14px 16px 60px}
-.shocks-header{margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border)}
-.shocks-header h2{font-size:13px;font-weight:700;color:var(--text);letter-spacing:.05em;margin-bottom:4px}
-.shocks-header p{font-size:11px;color:var(--text2);line-height:1.6}
-.shocks-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:8px}
-.shock-card{background:var(--bg2);border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.shocks-header{margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.shocks-header h2{font-size:14px;font-weight:700;color:var(--ink);letter-spacing:.03em;margin-bottom:5px;display:flex;align-items:center;gap:7px}
+.shocks-header p{font-size:11px;color:var(--ink-dim);line-height:1.6;max-width:760px}
+.shocks-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px}
+.shock-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;transition:border-color .15s}
+.shock-card:hover{border-color:var(--line3)}
 .shock-card-head{
-  padding:10px 12px;background:var(--bg3);border-bottom:1px solid var(--border);
+  padding:11px 14px;background:var(--panel2);border-bottom:1px solid var(--line);
   display:flex;align-items:center;justify-content:space-between;gap:8px;
 }
-.shock-head-left{display:flex;align-items:center;gap:8px}
-.shock-icon{font-size:18px;line-height:1}
-.shock-trigger-name{font-size:12px;font-weight:700;color:var(--text);letter-spacing:.02em}
-.shock-trigger-sub{font-size:9px;color:var(--text3);margin-top:1px;font-family:var(--mono)}
-.shock-tag{font-family:var(--mono);font-size:9px;font-weight:700;padding:2px 6px;border-radius:2px;white-space:nowrap}
-.shock-tag-up{background:#001E15;color:var(--acc);border:1px solid #005A3A}
-.shock-tag-dn{background:var(--red3);color:var(--red);border:1px solid var(--red2)}
-.shock-body{padding:10px 12px}
-.shock-context{font-size:10px;color:var(--text2);line-height:1.6;margin-bottom:8px;padding:7px 9px;background:var(--bg3);border-radius:3px;border-left:2px solid var(--bord3)}
-.shock-chain{display:flex;flex-direction:column;gap:0}
-.shock-row{display:flex;align-items:flex-start;gap:8px;padding:4px 0;border-bottom:1px solid var(--border)}
+.shock-head-left{display:flex;align-items:center;gap:9px}
+.shock-icon{font-size:18px;line-height:1;width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:var(--panel3);border-radius:var(--r-sm);flex-shrink:0}
+.shock-trigger-name{font-size:12px;font-weight:700;color:var(--ink);letter-spacing:.02em}
+.shock-trigger-sub{font-size:9px;color:var(--ink-faint);margin-top:1px;font-family:var(--mono)}
+.shock-tag{font-family:var(--mono);font-size:9px;font-weight:700;padding:3px 8px;border-radius:var(--r-full);white-space:nowrap}
+.shock-tag-up{background:rgba(0,230,184,.1);color:var(--signal);border:1px solid rgba(0,230,184,.35)}
+.shock-tag-dn{background:rgba(255,77,94,.1);color:var(--loss);border:1px solid rgba(255,77,94,.35)}
+.shock-body{padding:12px 14px}
+.shock-context{font-size:10px;color:var(--ink-dim);line-height:1.65;margin-bottom:10px;padding:8px 10px;background:var(--void);border-radius:var(--r-sm);border-left:2px solid var(--line3)}
+.shock-chain{display:flex;flex-direction:column;gap:0;position:relative}
+.shock-chain::before{content:'';position:absolute;left:84px;top:10px;bottom:10px;width:1px;background:var(--line2)}
+.shock-row{display:flex;align-items:flex-start;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
 .shock-row:last-child{border-bottom:none}
-.shock-asset-id{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--text2);width:68px;flex-shrink:0;padding-top:1px}
-.shock-dir-icon{font-size:12px;flex-shrink:0;width:16px;text-align:center;padding-top:1px}
-.shock-dir-icon.up{color:var(--acc)}
-.shock-dir-icon.dn{color:var(--red)}
-.shock-dir-icon.neutral{color:var(--text3)}
-.shock-why{font-size:10px;color:var(--text2);line-height:1.45;flex:1}
+.shock-asset-id{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--ink-dim);width:68px;flex-shrink:0;padding-top:1px}
+.shock-dir-icon{font-size:12px;flex-shrink:0;width:16px;text-align:center;padding-top:1px;position:relative;z-index:1}
+.shock-dir-icon.up{color:var(--signal)}
+.shock-dir-icon.dn{color:var(--loss)}
+.shock-dir-icon.neutral{color:var(--ink-faint)}
+.shock-why{font-size:10px;color:var(--ink-dim);line-height:1.5;flex:1}
 
-/* ═══════ CALENDAR (BLOOMBERG STYLE) ═══════ */
+/* ═══════ CALENDAR ═══════ */
 .cal-page{max-width:1200px;margin:0 auto;padding:14px 16px 60px}
 .cal-toprow{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
-.cal-title-group{}
-.cal-title-group h2{font-size:13px;font-weight:700;color:var(--text);letter-spacing:.05em}
-.cal-title-group p{font-size:10px;color:var(--text3);margin-top:2px}
+.cal-title-group h2{font-size:14px;font-weight:700;color:var(--ink);letter-spacing:.03em}
+.cal-title-group p{font-size:10px;color:var(--ink-faint);margin-top:3px}
+.cal-title-group a{color:var(--signal-dim);text-decoration:none}
 .cal-filters-group{display:flex;gap:4px;flex-wrap:wrap}
 .cal-f-btn{
-  padding:0 10px;height:25px;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;
-  border:1px solid var(--border);border-radius:2px;cursor:pointer;background:transparent;
-  color:var(--text3);font-family:var(--sans);transition:all .12s;
+  padding:0 12px;height:26px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+  border:1px solid var(--line);border-radius:var(--r-full);cursor:pointer;background:transparent;
+  color:var(--ink-faint);font-family:var(--sans);transition:all .12s;
 }
-.cal-f-btn:hover{color:var(--text2);border-color:var(--bord2)}
-.cal-f-btn.on{background:var(--acc);border-color:var(--acc);color:#000;font-weight:700}
+.cal-f-btn:hover{color:var(--ink-dim);border-color:var(--line3)}
+.cal-f-btn.on{background:var(--signal);border-color:var(--signal);color:#00160F;font-weight:700}
 
-/* Category filters */
-.cat-filters{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.cat-filters{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .cat-f-btn{
-  padding:0 9px;height:21px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
-  border:1px solid var(--border);border-radius:1px;cursor:pointer;background:transparent;
-  color:var(--text3);font-family:var(--mono);transition:all .12s;
+  padding:0 10px;height:22px;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  border:1px solid var(--line);border-radius:var(--r-sm);cursor:pointer;background:transparent;
+  color:var(--ink-faint);font-family:var(--mono);transition:all .12s;
 }
-.cat-f-btn:hover{color:var(--text2)}
-.cat-f-btn.on-rate{border-color:var(--purple);color:var(--purple);background:var(--purp2)}
-.cat-f-btn.on-infl{border-color:var(--gold);color:var(--gold);background:var(--gold3)}
-.cat-f-btn.on-gdp{border-color:var(--blue);color:var(--blue);background:var(--blue2)}
-.cat-f-btn.on-labor{border-color:var(--acc);color:var(--acc);background:#001A14}
-.cat-f-btn.on-biz{border-color:var(--bord3);color:var(--text2);background:var(--bg4)}
-.cat-f-btn.on-energy{border-color:var(--orange);color:var(--orange);background:var(--orange2)}
+.cat-f-btn:hover{color:var(--ink-dim)}
+.cat-f-btn.on-rate{border-color:var(--purple);color:var(--purple);background:var(--purp-bg)}
+.cat-f-btn.on-infl{border-color:var(--amber);color:var(--amber);background:#241a00}
+.cat-f-btn.on-gdp{border-color:var(--blue);color:var(--blue);background:var(--blue-bg)}
+.cat-f-btn.on-labor{border-color:var(--signal);color:var(--signal);background:rgba(0,230,184,.08)}
+.cat-f-btn.on-biz{border-color:var(--line3);color:var(--ink-dim);background:var(--panel3)}
+.cat-f-btn.on-energy{border-color:var(--orange);color:var(--orange);background:var(--orange-bg)}
 .cat-f-btn.on-earnings{border-color:#B07EFF;color:#B07EFF;background:#1E0A3A}
 
-/* Bloomberg-style table */
-.cal-tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:4px}
+.cal-tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-md)}
 .cal-tbl{width:100%;border-collapse:collapse}
-.cal-tbl thead tr{background:var(--bg3);border-bottom:2px solid var(--bord2)}
+.cal-tbl thead tr{background:var(--panel2);border-bottom:2px solid var(--line2)}
 .cal-tbl th{
-  padding:7px 10px;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
-  color:var(--text2);font-family:var(--mono);text-align:left;white-space:nowrap;
-  border-right:1px solid var(--border);
+  padding:8px 10px;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink-dim);font-family:var(--mono);text-align:left;white-space:nowrap;
+  border-right:1px solid var(--line);
 }
 .cal-tbl th:last-child{border-right:none}
 .cal-tbl td{
-  padding:9px 10px;border-bottom:1px solid var(--border);
-  border-right:1px solid var(--border);vertical-align:top;
+  padding:9px 10px;border-bottom:1px solid var(--line);
+  border-right:1px solid var(--line);vertical-align:top;
 }
 .cal-tbl td:last-child{border-right:none}
+.cal-tbl tbody tr:hover td{background:rgba(255,255,255,.015)}
 .cal-tbl tr:last-child td{border-bottom:none}
 .cal-tbl tr.day-header td{
-  background:var(--bg3);padding:5px 10px;
-  border-bottom:1px solid var(--bord2);
+  background:var(--panel2);padding:6px 10px;
+  border-bottom:1px solid var(--line2);
 }
-.day-header-text{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text2)}
-.day-today-badge{display:inline-block;margin-left:8px;padding:2px 7px;background:var(--acc);color:#000;font-family:var(--mono);font-size:9px;font-weight:700;border-radius:1px;letter-spacing:.1em;vertical-align:middle}
+.cal-tbl tr.day-header:hover td{background:var(--panel2)}
+.day-header-text{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
+.day-today-badge{display:inline-block;margin-left:8px;padding:2px 8px;background:var(--signal);color:#00160F;font-family:var(--mono);font-size:9px;font-weight:700;border-radius:var(--r-full);letter-spacing:.1em;vertical-align:middle}
 
-/* Table cell styles */
-.tc-time{font-family:var(--mono);font-size:12px;color:var(--text2);white-space:nowrap}
+.tc-time{font-family:var(--mono);font-size:12px;color:var(--ink-dim);white-space:nowrap}
 .tc-flag{font-size:15px;line-height:1}
-.tc-country{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--text);letter-spacing:.05em;margin-top:2px}
-.tc-pair{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--acc);letter-spacing:.02em;margin-top:3px;white-space:nowrap}
-.evt-name-main{font-size:13px;font-weight:600;color:var(--text);line-height:1.35}
-.evt-name-desc{font-size:11px;color:var(--text3);margin-top:3px;line-height:1.5;max-width:260px}
+.tc-country{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--ink);letter-spacing:.05em;margin-top:2px}
+.tc-pair{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--signal-dim);letter-spacing:.02em;margin-top:3px;white-space:nowrap}
+.evt-name-main{font-size:13px;font-weight:600;color:var(--ink);line-height:1.35}
+.evt-name-desc{font-size:11px;color:var(--ink-faint);margin-top:3px;line-height:1.5;max-width:260px}
 
-/* Impact dots — Bloomberg style */
-.impact-cell{display:flex;align-items:center;gap:4px;padding-top:2px}
+.impact-cell{display:flex;align-items:center;gap:5px;padding-top:2px}
 .imp-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
-.imp-dot-high{background:var(--red)}
-.imp-dot-med{background:var(--gold)}
-.imp-dot-low{background:var(--text3)}
+.imp-dot-high{background:var(--loss);animation:pulseRing 2.4s infinite}
+.imp-dot-med{background:var(--amber)}
+.imp-dot-low{background:var(--ink-faint)}
 .imp-label{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.04em}
-.imp-high-txt{color:var(--red)}
-.imp-med-txt{color:var(--gold)}
-.imp-low-txt{color:var(--text3)}
+.imp-high-txt{color:var(--loss)}
+.imp-med-txt{color:var(--amber)}
+.imp-low-txt{color:var(--ink-faint)}
 
-/* Category pill */
-.cat-pill{display:inline-block;padding:2px 6px;border-radius:1px;font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.07em;border:1px solid;white-space:nowrap}
-.cp-rate{color:var(--purple);border-color:var(--purp2);background:rgba(157,113,255,.08)}
-.cp-infl{color:var(--gold);border-color:var(--gold3);background:rgba(240,180,41,.08)}
-.cp-gdp{color:var(--blue);border-color:var(--blue2);background:rgba(61,158,255,.08)}
-.cp-labor{color:var(--acc);border-color:#005A3A;background:rgba(0,212,168,.08)}
-.cp-biz{color:var(--text3);border-color:var(--border);background:var(--bg4)}
-.cp-energy{color:var(--orange);border-color:var(--orange2);background:rgba(255,122,61,.08)}
-.cp-holiday{color:var(--text3);border-color:var(--border);background:var(--bg4)}
-.cp-earnings{color:#B07EFF;border-color:var(--purp2);background:rgba(176,126,255,.08)}
+.cat-pill{display:inline-block;padding:2px 7px;border-radius:var(--r-sm);font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.06em;border:1px solid;white-space:nowrap}
+.cp-rate{color:var(--purple);border-color:var(--purp-bg);background:rgba(157,113,255,.08)}
+.cp-infl{color:var(--amber);border-color:#3A2900;background:rgba(255,176,32,.08)}
+.cp-gdp{color:var(--blue);border-color:var(--blue-bg);background:rgba(61,158,255,.08)}
+.cp-labor{color:var(--signal);border-color:#0A3A2C;background:rgba(0,230,184,.08)}
+.cp-biz{color:var(--ink-dim);border-color:var(--line);background:var(--panel3)}
+.cp-energy{color:var(--orange);border-color:var(--orange-bg);background:rgba(255,122,69,.08)}
+.cp-holiday{color:var(--ink-faint);border-color:var(--line);background:var(--panel3)}
+.cp-earnings{color:#B07EFF;border-color:var(--purp-bg);background:rgba(176,126,255,.08)}
 
-/* Signal column */
-.tc-signal{font-size:11.5px;color:var(--text2);line-height:1.55;max-width:240px}
-.sig-beat{color:var(--acc)}
-.sig-miss{color:var(--red)}
+.tc-signal{font-size:11.5px;color:var(--ink-dim);line-height:1.55;max-width:240px}
 
-/* Row highlight for today */
-.cal-tbl tr.row-today td{background:rgba(0,212,168,.03)}
-.cal-tbl tr.row-today td:first-child{border-left:2px solid var(--acc)}
-
-/* NFP special row */
-.cal-tbl tr.row-nfp td{background:rgba(232,57,74,.04)}
-.cal-tbl tr.row-nfp .evt-name-main{color:var(--red)}
-
-/* ═══════ REMINDER PANEL (event countdown) ═══════ */
-.reminder-panel{max-width:1200px;margin:0 auto;padding:14px 16px 0}
-.rem-hero{
-  background:var(--bg2);border:1px solid var(--border);border-radius:4px;
-  padding:16px 20px;display:flex;align-items:center;justify-content:space-between;
-  gap:16px;margin-bottom:8px;
-}
-.rem-hero-left{display:flex;flex-direction:column;gap:5px;min-width:0}
-.rem-hero-label{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--text3)}
-.rem-hero-name{font-size:17px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rem-hero-sub{font-size:10px;color:var(--text3);font-family:var(--mono)}
-.rem-hero-right{display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0}
-.rem-hero-num{font-family:var(--mono);font-size:38px;font-weight:700;color:var(--gold);line-height:1}
-.rem-hero-unit{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.05em;margin-top:2px}
-
-.rem-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
-.rem-card{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:11px 14px}
-.rem-card-label{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
-.rem-card-date{font-size:14px;font-weight:700;color:var(--text)}
-.rem-card-days{font-family:var(--mono);font-size:10.5px;color:var(--gold);font-weight:700;margin-top:3px}
-
-.rem-focus{
-  background:var(--gold3);border:1px solid var(--gold2);border-radius:4px;
-  padding:10px 16px;font-size:11.5px;color:var(--text2);margin-bottom:14px;line-height:1.6;
-}
-.rem-focus b{color:var(--gold);font-weight:700}
-.rem-verified{font-family:var(--mono);font-size:9px;color:var(--text3);margin-top:6px;padding-top:6px;border-top:1px dashed var(--border)}
-.rem-verified a{color:var(--text3)}
+.cal-tbl tr.row-today td{background:rgba(0,230,184,.03)}
+.cal-tbl tr.row-today td:first-child{border-left:2px solid var(--signal)}
+.cal-tbl tr.row-nfp td{background:rgba(255,77,94,.04)}
+.cal-tbl tr.row-nfp .evt-name-main{color:var(--loss)}
 
 @media(max-width:768px){
   .clock-utc-group,.sessions{display:none}
@@ -335,19 +365,21 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:1
   .shocks-grid{grid-template-columns:1fr}
   .cal-page,.shocks-page,.board-wrap{padding:10px 10px 40px}
   .rem-grid{grid-template-columns:1fr}
-  .rem-hero{flex-direction:column;align-items:flex-start;gap:10px}
-  .rem-hero-right{align-items:flex-start}
+  .rem-hero{flex-direction:column;align-items:flex-start;gap:12px}
+  .rem-ring{align-self:flex-end}
 }
 </style>
 </head>
 <body>
 
-<!-- ── TOP BAR ── -->
 <div class="topbar">
   <div class="topbar-left">
     <div class="logo">
       <div class="logo-sq">M</div>
-      <div class="logo-text">MacroBoard</div>
+      <div class="logo-text-group">
+        <div class="logo-text">MacroBoard</div>
+        <div class="logo-eyebrow">Signal Terminal</div>
+      </div>
     </div>
   </div>
   <div class="topbar-right">
@@ -373,14 +405,12 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:1
   </div>
 </div>
 
-<!-- ── NAV ── -->
 <div class="nav">
   <button class="nav-item on" onclick="switchTab('signals',this)">📊 Signal Board</button>
   <button class="nav-item" onclick="switchTab('shocks',this)">⚡ Correlation Shocks</button>
   <button class="nav-item" onclick="switchTab('cal',this)">📅 Economic Calendar</button>
 </div>
 
-<!-- ═══════════ REMINDER: EVENT TERDEKAT ═══════════ -->
 <div class="reminder-panel" id="reminder-panel">
   <div class="rem-hero">
     <div class="rem-hero-left">
@@ -388,9 +418,11 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:1
       <div class="rem-hero-name" id="rem-hero-name">Memuat…</div>
       <div class="rem-hero-sub" id="rem-hero-sub">&nbsp;</div>
     </div>
-    <div class="rem-hero-right">
-      <div class="rem-hero-num" id="rem-hero-num">–</div>
-      <div class="rem-hero-unit">hari lagi</div>
+    <div class="rem-ring" id="rem-ring">
+      <div class="rem-ring-inner">
+        <div class="rem-hero-num" id="rem-hero-num">–</div>
+        <div class="rem-hero-unit">hari lagi</div>
+      </div>
     </div>
   </div>
   <div class="rem-grid">
@@ -413,7 +445,6 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:1
   <div class="rem-focus" id="rem-focus">Menghitung…</div>
 </div>
 
-<!-- ═══════════ SIGNAL BOARD ═══════════ -->
 <div class="tab-pane on" id="tab-signals">
   <div class="sb-toolbar">
     <div class="sb-row">
@@ -443,13 +474,12 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:1
       <div class="leg-item"><span class="badge b-m1">SHORT ↓</span><span class="leg-note">Bearish</span></div>
       <div class="leg-item"><span class="badge b-m2">SHORT ↓↓</span><span class="leg-note">Bearish kuat</span></div>
       <div class="leg-item"><span class="b-na">—</span><span class="leg-note">Tidak relevan</span></div>
-      <span style="font-size:9px;color:var(--text3);margin-left:auto;font-family:var(--mono)">Bar = estimasi prob historis</span>
+      <span style="font-size:9px;color:var(--ink-faint);margin-left:auto;font-family:var(--mono)">Bar = estimasi prob historis</span>
     </div>
     <div id="board"></div>
   </div>
 </div>
 
-<!-- ═══════════ CORRELATION SHOCKS ═══════════ -->
 <div class="tab-pane" id="tab-shocks">
   <div class="shocks-page">
     <div class="shocks-header">
@@ -460,13 +490,12 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:1
   </div>
 </div>
 
-<!-- ═══════════ ECONOMIC CALENDAR ═══════════ -->
 <div class="tab-pane" id="tab-cal">
   <div class="cal-page">
     <div class="cal-toprow">
       <div class="cal-title-group">
         <h2>Economic Calendar</h2>
-        <p>Focus: 🇺🇸 US · 🇪🇺 EUR · 🇬🇧 UK · 🇯🇵 JP · 🇦🇺 AU · 🇨🇦 CA · 🇨🇭 CH · 🇨🇳 CN &nbsp;|&nbsp; Waktu dalam UTC · <a href="https://tradingeconomics.com/calendar" target="_blank" style="color:var(--acc);text-decoration:none">Real-time: tradingeconomics.com ↗</a></p>
+        <p>Focus: 🇺🇸 US · 🇪🇺 EUR · 🇬🇧 UK · 🇯🇵 JP · 🇦🇺 AU · 🇨🇦 CA · 🇨🇭 CH · 🇨🇳 CN &nbsp;|&nbsp; Waktu dalam UTC · <a href="https://tradingeconomics.com/calendar" target="_blank">Real-time: tradingeconomics.com ↗</a></p>
       </div>
       <div class="cal-filters-group">
         <button class="cal-f-btn on" onclick="setImpact('all',this)">All</button>
@@ -479,7 +508,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:1
       <table class="cal-tbl">
         <thead>
           <tr>
-            <th style="width:60px">TIME<br><span style="font-size:8px;color:var(--text3)">(UTC)</span></th>
+            <th style="width:60px">TIME<br><span style="font-size:8px;color:var(--ink-faint)">(UTC)</span></th>
             <th style="width:110px">CTR / PAIR</th>
             <th>EVENT</th>
             <th style="width:100px">CATEGORY</th>
@@ -494,32 +523,20 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:1
 </div>
 
 <script>
-/* ══════════════════════════════════════════
-   CLOCK — Local time as primary, UTC secondary
-   Sessions always calculated in UTC
-══════════════════════════════════════════ */
 function pad(n){return String(n).padStart(2,'0')}
 
 function updateClock(){
   const now = new Date();
-
-  // ── LOCAL TIME (device timezone)
   const lh = now.getHours(), lm = now.getMinutes(), ls = now.getSeconds();
   document.getElementById('clk-local').textContent = `${pad(lh)}:${pad(lm)}:${pad(ls)}`;
-  
-  // Detect timezone abbreviation
   try{
     const tzName = Intl.DateTimeFormat(undefined,{timeZoneName:'short'}).format(now).split(' ').pop();
     document.getElementById('clk-tz-label').textContent = tzName||'LOCAL';
   }catch(e){
     document.getElementById('clk-tz-label').textContent = 'LOCAL';
   }
-
-  // ── UTC TIME (secondary, no seconds)
   const uh = now.getUTCHours(), um = now.getUTCMinutes();
   document.getElementById('clk-utc').textContent = `${pad(uh)}:${pad(um)}`;
-
-  // ── SESSIONS (always UTC-based)
   const uNow = uh + um/60;
   const inSesh=(o,c)=> o<c ? uNow>=o&&uNow<c : uNow>=o||uNow<c;
   document.getElementById('sesh-syd').classList.toggle('active', inSesh(21,6));
@@ -530,9 +547,6 @@ function updateClock(){
 updateClock();
 setInterval(updateClock,1000);
 
-/* ══════════════════════════════════════════
-   TAB SWITCHING
-══════════════════════════════════════════ */
 function switchTab(id, btn){
   document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('on'));
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('on'));
@@ -648,12 +662,11 @@ const INSIGHTS={
 };
 
 const SECTIONS=[
-  {label:'Crypto',cols:3,assets:[{id:'BTC'},{id:'ETH'},{id:'ALT',sub:'Altcoins'}]},
-  {label:'Commodities',cols:4,assets:[{id:'GOLD',sub:'XAU/USD'},{id:'SILVER',sub:'XAG/USD'},{id:'OIL',sub:'WTI Crude'},{id:'COPPER',sub:'HG Futures'}]},
-  {label:'FX Major Pairs',cols:4,assets:['EURUSD','USDJPY','GBPUSD','AUDUSD','USDCAD','USDCHF','NZDJPY','USDJPY'].filter((v,i,a)=>a.indexOf(v)===i).concat(['EURJPY','EURAUD','AUDJPY','CADJPY','EURCAD','AUDCAD','GBPCAD','EURGBP','NZDJPY','AUDCHF','AUDNZD','CHFJPY','EURCHF','EURNZD','GBPAUD']).filter((v,i,a)=>a.indexOf(v)===i).map(id=>({id}))},
-  {label:'Equity Index',cols:2,assets:[{id:'SPY',sub:'S&P 500 ETF'},{id:'QQQ',sub:'Nasdaq 100 ETF'}]},
+  {label:'Crypto',icon:'◈',cols:3,assets:[{id:'BTC'},{id:'ETH'},{id:'ALT',sub:'Altcoins'}]},
+  {label:'Commodities',icon:'⬢',cols:4,assets:[{id:'GOLD',sub:'XAU/USD'},{id:'SILVER',sub:'XAG/USD'},{id:'OIL',sub:'WTI Crude'},{id:'COPPER',sub:'HG Futures'}]},
+  {label:'FX Major Pairs',icon:'⇄',cols:4,assets:['EURUSD','USDJPY','GBPUSD','AUDUSD','USDCAD','USDCHF','NZDJPY','USDJPY'].filter((v,i,a)=>a.indexOf(v)===i).concat(['EURJPY','EURAUD','AUDJPY','CADJPY','EURCAD','AUDCAD','GBPCAD','EURGBP','NZDJPY','AUDCHF','AUDNZD','CHFJPY','EURCHF','EURNZD','GBPAUD']).filter((v,i,a)=>a.indexOf(v)===i).map(id=>({id}))},
+  {label:'Equity Index',icon:'▦',cols:2,assets:[{id:'SPY',sub:'S&P 500 ETF'},{id:'QQQ',sub:'Nasdaq 100 ETF'}]},
 ];
-// Deduplicate FX
 SECTIONS[2].assets=[...new Map(SECTIONS[2].assets.map(a=>[a.id,a])).values()];
 
 const ST={group:'fxsent',ind:'DXY',dir:1};
@@ -666,12 +679,18 @@ function badgeHTML(s){
   const[t,c]=m[s]||['NEUTRAL','b-n0'];
   return `<span class="badge ${c}">${t}</span>`;
 }
-function probBar(s){
-  if(s===null||s===0)return '';
-  const p=pct(s),bull=s>0;
-  const fc=bull?'pb-up':'pb-dn';
-  const col=bull?'var(--acc)':'var(--red)';
-  return `<div class="prob-bar-wrap"><div class="prob-bar-track"><div class="prob-bar-fill ${fc}" style="width:${p}%"></div></div><div class="prob-pct" style="color:${col}">${p}%</div></div>`;
+function signalMeter(s){
+  if(s===null){
+    const bars=[1,2,3,4,5].map(()=>'<span class="sig-bar"></span>').join('');
+    return `<div class="sig-row"><div class="sig-meter">${bars}</div><div class="sig-pct">—</div></div>`;
+  }
+  const bull=s>0,mag=Math.abs(s);
+  const lit=mag===2?5:mag===1?3:1;
+  const cls=s===0?'':(bull?'lit-up':'lit-dn');
+  const bars=[1,2,3,4,5].map(i=>`<span class="sig-bar ${i<=lit?cls:''}"></span>`).join('');
+  const p=pct(s);
+  const color=s===0?'var(--ink-dim)':(bull?'var(--signal)':'var(--loss)');
+  return `<div class="sig-row"><div class="sig-meter">${bars}</div><div class="sig-pct" style="color:${color}">${p}%</div></div>`;
 }
 function cardBorder(s){return s===2?' card-strong-up':s===-2?' card-strong-dn':'';}
 
@@ -693,11 +712,11 @@ function renderBoard(){
       const r=getReason(a.id,ST.ind,s,ST.dir);
       return `<div class="card${cardBorder(s)}">
         <div class="card-row1"><div><div class="c-ticker">${a.id}</div>${a.sub?`<div class="c-sub">${a.sub}</div>`:''}</div>${badgeHTML(s)}</div>
-        ${probBar(s)}
+        ${signalMeter(s)}
         ${r&&s&&s!==0?`<div class="c-reason">${r}</div>`:''}
       </div>`;
     }).join('');
-    return `<div class="sec-wrap"><div class="sec-header"><span class="sec-name">${sec.label}</span><span style="flex:1;height:1px;background:var(--border);margin:0 8px"></span><span class="sec-count">${sec.assets.length}</span></div><div class="asset-grid g${sec.cols}">${cards}</div></div>`;
+    return `<div class="sec-wrap"><div class="sec-header"><span class="sec-icon">${sec.icon||''}</span><span class="sec-name">${sec.label}</span><span style="flex:1;height:1px;background:var(--line);margin:0 8px"></span><span class="sec-count">${sec.assets.length}</span></div><div class="asset-grid g${sec.cols}">${cards}</div></div>`;
   }).join('');
 }
 function setGroup(id){const g=IND_GROUPS.find(x=>x.id===id);ST.group=id;ST.ind=g?g.inds[0].id:ST.ind;ST.dir=1;renderBoard();}
@@ -778,44 +797,37 @@ function renderShocks(){
 renderShocks();
 
 /* ══════════════════════════════════════════
-   ECONOMIC CALENDAR — Bloomberg Style
+   ECONOMIC CALENDAR
 ══════════════════════════════════════════ */
 const FLAGS={US:'🇺🇸',EU:'🇪🇺',UK:'🇬🇧',JP:'🇯🇵',AU:'🇦🇺',CA:'🇨🇦',CH:'🇨🇭',CN:'🇨🇳'};
 const COUNTRY_PAIR={US:'EUR/USD · USD/JPY',EU:'EUR/USD',UK:'GBP/USD',JP:'USD/JPY',AU:'AUD/USD',CA:'USD/CAD',CH:'USD/CHF',CN:'AUD/USD'};
 const CATS={rate:'INT.RATE',infl:'INFLATION',gdp:'GDP',labor:'LABOUR',biz:'BIZ.CONF',energy:'ENERGY',holiday:'HOLIDAY',earnings:'EARNINGS'};
 const CAT_CP={rate:'cp-rate',infl:'cp-infl',gdp:'cp-gdp',labor:'cp-labor',biz:'cp-biz',energy:'cp-energy',holiday:'cp-holiday',earnings:'cp-earnings'};
-const CAT_FILTER_KEYS=['all','rate','infl','gdp','labor','biz','energy','earnings'];
 
 const CALENDAR=[
-  // ─── MON ───
   {day:1,country:'US',name:'ISM Manufacturing PMI',desc:'Survei pabrik AS — leading indicator GDP. Above 50 = ekspansi.',time:'14:00',impact:'high',cat:'biz',signal:'Beat → USD & equities positif. Below 50 = kontraksi, risk-off.'},
   {day:1,country:'CN',name:'Caixin Manufacturing PMI',desc:'Aktivitas pabrik China — proxy demand komoditas global.',time:'01:45',impact:'high',cat:'biz',signal:'Beat → copper & AUD naik. Miss → keduanya anjlok.'},
   {day:1,country:'EU',name:'ECB Bank Lending Survey',desc:'Kondisi kredit perbankan Eropa — proxy growth momentum.',time:'09:00',impact:'med',cat:'biz',signal:'Tight lending = risk-off EUR, growth melambat.'},
   {day:1,country:'UK',name:'UK Manufacturing PMI',desc:'Kondisi industri Inggris.',time:'09:30',impact:'med',cat:'biz',signal:'Beat → GBP naik moderat.'},
-  // ─── TUE ───
   {day:2,country:'AU',name:'RBA Rate Decision',desc:'Reserve Bank Australia putuskan suku bunga. Langsung gerakkan AUD.',time:'03:30',impact:'high',cat:'rate',signal:'Hike / hawkish → AUD naik tajam. Cut / dovish → AUD crash.'},
   {day:2,country:'US',name:'JOLTS Job Openings',desc:'Jumlah lowongan terbuka — leading indicator NFP.',time:'14:00',impact:'high',cat:'labor',signal:'Beat → USD naik, gold turun (Fed hawkish). Miss → sebaliknya.'},
   {day:2,country:'EU',name:'ZEW Economic Expectations',desc:'Survei sentimen investor Jerman — paling penting di Eropa.',time:'10:00',impact:'high',cat:'biz',signal:'Beat → EUR naik, EURUSD naik. Miss → EUR turun.'},
   {day:2,country:'US',name:'CB Consumer Confidence',desc:'Kepercayaan konsumen AS — 70% GDP adalah consumer spending.',time:'14:00',impact:'high',cat:'biz',signal:'Beat → spending naik → USD & equities naik.'},
-  // ─── WED ───
   {day:3,country:'US',name:'Core CPI MoM',desc:'Inflasi inti AS bulan ke bulan — paling diawasi Fed dan market.',time:'12:30',impact:'high',cat:'infl',signal:'Beat → Fed hawkish → USD naik, gold mixed, BTC turun. Miss → pivot hope naik.'},
   {day:3,country:'US',name:'ADP Nonfarm Employment',desc:'Survey gaji swasta AS — preview mini sebelum NFP Jumat.',time:'12:15',impact:'high',cat:'labor',signal:'Beat → market prediksi NFP bagus → USD naik sementara.'},
   {day:3,country:'US',name:'FOMC Meeting Minutes',desc:'Detail diskusi rapat Fed — ungkap hawkish/dovish tone.',time:'18:00',impact:'high',cat:'rate',signal:'Hawkish → USD naik, gold & crypto turun. Dovish → sebaliknya.'},
   {day:3,country:'US',name:'EIA Crude Oil Inventories',desc:'Stok minyak mentah AS — event terpenting trader oil.',time:'14:30',impact:'high',cat:'energy',signal:'Build (stok naik) → oil turun. Draw (stok turun) → oil naik.'},
   {day:3,country:'CN',name:'Caixin Services PMI',desc:'Aktivitas sektor jasa China.',time:'01:45',impact:'med',cat:'biz',signal:'Beat → risk-on global, AUD naik.'},
-  // ─── THU ───
   {day:4,country:'EU',name:'ECB Rate Decision',desc:'Bank Sentral Eropa putuskan suku bunga.',time:'13:15',impact:'high',cat:'rate',signal:'Hike / hawkish → EUR naik. Cut / dovish → EUR crash, EURUSD bisa turun 100+ pips.'},
   {day:4,country:'US',name:'Initial Jobless Claims',desc:'Klaim pengangguran mingguan — snapshot real-time labor market.',time:'12:30',impact:'high',cat:'labor',signal:'Claims naik (banyak PHK) → ekonomi lemah → gold naik, USD turun.'},
   {day:4,country:'UK',name:'BOE Rate Decision',desc:'Bank Sentral Inggris putuskan suku bunga.',time:'12:00',impact:'high',cat:'rate',signal:'Hike → GBP naik kuat. Cut → GBP sell-off.'},
   {day:4,country:'CH',name:'SNB Rate Decision',desc:'Swiss National Bank — CHF sangat volatile.',time:'08:30',impact:'high',cat:'rate',signal:'Hike / hawkish → CHF menguat, USDCHF turun. Cut → CHF sell-off.'},
   {day:4,country:'US',name:'PPI Final Demand MoM',desc:'Inflasi di level produsen — leading indicator CPI.',time:'12:30',impact:'med',cat:'infl',signal:'Beat → inflasi akan datang → hawkish expectations naik.'},
-  // ─── FRI ───
   {day:5,country:'US',name:'Nonfarm Payrolls (NFP)',desc:'★ EVENT TERBESAR: Jumlah pekerjaan baru non-pertanian AS. Gerakkan semua aset sekaligus.',time:'12:30',impact:'high',cat:'labor',signal:'Beat → USD naik kuat, USDJPY naik, gold turun, EURUSD turun. Miss → semua terbalik. SANGAT VOLATILE.',nfp:true},
   {day:5,country:'US',name:'Unemployment Rate',desc:'Tingkat pengangguran AS — dirilis bersamaan NFP.',time:'12:30',impact:'high',cat:'labor',signal:'Rate turun → Fed hawkish → USD naik. Rate naik → sebaliknya.'},
   {day:5,country:'US',name:'Average Hourly Earnings MoM',desc:'Pertumbuhan upah — leading indicator inflasi konsumen.',time:'12:30',impact:'high',cat:'infl',signal:'Beat → wage inflation → Fed hawkish lebih lama → USD naik, gold turun.'},
   {day:5,country:'CA',name:'Canada Employment Change',desc:'Jumlah pekerjaan baru di Canada.',time:'12:30',impact:'high',cat:'labor',signal:'Beat → CAD naik, USDCAD turun. Miss → CAD dijual.'},
   {day:5,country:'US',name:'UoM Consumer Sentiment',desc:'Kepercayaan konsumen versi University of Michigan.',time:'14:00',impact:'med',cat:'biz',signal:'Beat → spending kuat → USD & equities positif.'},
-  // ─── MONTHLY ───
   {day:'monthly',country:'US',name:'FOMC Rate Decision',desc:'★ PALING KRITIS: Fed putuskan suku bunga. 8x per tahun. Bisa gerakkan semua aset 1-3%.',time:'18:00',impact:'high',cat:'rate',signal:'Hike surprise → USD spike, crypto & gold crash. Cut surprise → massive risk-on rally. Dot plot & press conference sama pentingnya.'},
   {day:'monthly',country:'US',name:'Core PCE Price Index MoM',desc:'★ Inflasi favorit Fed: Personal Consumption Expenditures (inti).',time:'12:30',impact:'high',cat:'infl',signal:'Beat → Fed tidak bisa pivot → hawkish longer → USD naik, BTC & gold turun.'},
   {day:'monthly',country:'US',name:'ISM Services PMI',desc:'70% GDP AS adalah sektor jasa — ini paling representatif.',time:'14:00',impact:'high',cat:'biz',signal:'Above 52 + inflasi subindex tinggi = very hawkish → USD naik kuat.'},
@@ -830,7 +842,6 @@ const CALENDAR=[
   {day:'monthly',country:'CN',name:'China Industrial Production YoY',desc:'Output industri China — proxy demand komoditas.',time:'02:00',impact:'high',cat:'gdp',signal:'Beat → copper, AUD naik. Miss → commodity pressure.'},
   {day:'monthly',country:'US',name:'EIA Natural Gas Storage',desc:'Stok gas alam AS — volatile untuk natural gas & energy stocks.',time:'14:30',impact:'med',cat:'energy',signal:'Draw (stok turun) → gas naik. Build → gas turun.'},
   {day:'monthly',country:'US',name:'Earnings Season (S&P 500)',desc:'Laporan laba Q1 Apr, Q2 Jul, Q3 Okt, Q4 Jan. Guidance > actual numbers.',time:'varied',impact:'high',cat:'earnings',signal:'Beat → saham naik, bisa drag index. Miss → sell-off. Forward guidance lebih penting.'},
-  // ─── SPECIAL ───
   {day:'special',country:'US',name:'Fed Chair Speech (Powell)',desc:'★ SANGAT VOLATILE: Pernyataan Fed Chair bisa gerakkan pasar lebih besar dari data apapun.',time:'varies',impact:'high',cat:'rate',signal:'Hawkish tone → USD spike, semua risk assets turun. Dovish → risk-on rally besar.'},
   {day:'special',country:'US',name:'US Debt Ceiling / Gov Shutdown',desc:'Negosiasi batas utang AS — tail risk jika tidak terselesaikan.',time:'varies',impact:'high',cat:'gdp',signal:'Risk of default → USD bisa turun paradoxically, gold & JPY naik, equities sell-off.'},
   {day:'special',country:'EU',name:'ECB President Speech',desc:'Pernyataan Presiden ECB bisa ubah EUR outlook dalam satu kalimat.',time:'varies',impact:'med',cat:'rate',signal:'Hawkish → EUR naik. Dovish → EUR turun.'},
@@ -839,12 +850,10 @@ const CALENDAR=[
 
 let impFilter='all', catFilter='all';
 
-// Build category filter buttons
 (function(){
   const cats=[{k:'all',l:'All Categories'},{k:'rate',l:'Int. Rate'},{k:'infl',l:'Inflation'},{k:'gdp',l:'GDP'},{k:'labor',l:'Labour'},{k:'biz',l:'Biz Conf'},{k:'energy',l:'Energy'},{k:'earnings',l:'Earnings'}];
   const onClass={rate:'on-rate',infl:'on-infl',gdp:'on-gdp',labor:'on-labor',biz:'on-biz',energy:'on-energy',earnings:'on-earnings'};
   document.getElementById('catFiltersRow').innerHTML=cats.map(c=>`<button class="cat-f-btn${c.k==='all'?' on-biz':''}" id="catf-${c.k}" onclick="setCat('${c.k}',this,'${onClass[c.k]||'on-biz'}')">${c.l}</button>`).join('');
-  // Set "all" highlighted initially
   document.getElementById('catf-all').classList.add('on-biz');
 })();
 
@@ -864,25 +873,21 @@ function setCat(k,btn,onCls){
 }
 
 function renderCalendar(){
-  // Get today's weekday: JS 0=Sun, we want 1=Mon...5=Fri
   const jsDay=new Date().getDay();
-  const todayNum=jsDay===0?7:jsDay; // Sun→7 so it won't match 1-5
-
+  const todayNum=jsDay===0?7:jsDay;
   const dayNames={1:'Monday',2:'Tuesday',3:'Wednesday',4:'Thursday',5:'Friday','monthly':'Monthly Recurring','special':'Special / Event-Driven'};
   const dayOrder=[1,2,3,4,5,'monthly','special'];
 
   let html='';
   for(const dk of dayOrder){
     let evts=CALENDAR.filter(e=>e.day===dk);
-    // Impact filter
     if(impFilter==='high') evts=evts.filter(e=>e.impact==='high');
     else if(impFilter==='today') evts=evts.filter(e=>e.day===todayNum);
-    // Cat filter
     if(catFilter!=='all') evts=evts.filter(e=>e.cat===catFilter);
     if(evts.length===0) continue;
 
     const isToday=dk===todayNum;
-    html+=`<tr class="day-header"><td colspan="6" class="cal-tbl-day-cell"><div class="day-header-text">${isToday?'▶ ':''} ${dayNames[dk]||dk}${isToday?'<span class="day-today-badge">TODAY</span>':''}</div></td></tr>`;
+    html+=`<tr class="day-header"><td colspan="6"><div class="day-header-text">${isToday?'▶ ':''} ${dayNames[dk]||dk}${isToday?'<span class="day-today-badge">TODAY</span>':''}</div></td></tr>`;
 
     for(const e of evts){
       const impDot=e.impact==='high'?'imp-dot-high':e.impact==='med'?'imp-dot-med':'imp-dot-low';
@@ -902,7 +907,7 @@ function renderCalendar(){
       </tr>`;
     }
   }
-  if(!html) html=`<tr><td colspan="6" style="padding:24px;text-align:center;color:var(--text3);font-size:11px">No events match current filter.</td></tr>`;
+  if(!html) html=`<tr><td colspan="6" style="padding:24px;text-align:center;color:var(--ink-faint);font-size:11px">No events match current filter.</td></tr>`;
   document.getElementById('cal-tbody').innerHTML=html;
 }
 renderCalendar();
@@ -910,39 +915,22 @@ renderCalendar();
 /* ══════════════════════════════════════════════════════════════
    REMINDER PANEL — dataset event terverifikasi manual
    ------------------------------------------------------------
-   INI BUKAN LIVE SCRAPING. GitHub Pages (static hosting) tidak
-   bisa fetch() tradingeconomics.com langsung dari browser karena
-   dibatasi CORS oleh server mereka, dan API resmi TE butuh key
-   berbayar yang harus dipanggil dari backend, bukan dari file
-   statis begini. Jadi solusinya: tanggal rate-decision & rilis
-   data di bawah ini di-cross-check SATU PER SATU ke situs resmi
-   masing-masing bank sentral / lembaga statistik (bukan asumsi,
-   bukan hasil generate acak):
-     FOMC   → federalreserve.gov/monetarypolicy/fomccalendars.htm
-     ECB    → ecb.europa.eu/press/calendars/mgcgc
-     BOE    → bankofengland.co.uk/monetary-policy/upcoming-mpc-dates
-     SNB    → snb.ch/en/the-snb/mandates-goals/monetary-policy/decisions
-     BOJ    → boj.or.jp (jadwal resmi 2026, PDF mref250731a)
-     RBA    → rba.gov.au/schedules-events/board-meeting-schedules.html
-     BOC    → bankofcanada.ca (siaran pers jadwal 2026)
-     NFP/CPI/PPI/Core PCE/Retail Sales → whitehouse.gov OMB,
-       "Schedule of Release Dates for Principal Federal Economic
-       Indicators CY2026" (sumber asli: BLS & BEA)
-   BACKTEST / validasi pola: angka countdown di atas (FOMC 29 Jul
-   = 11 hari, Jobless Claims 23 Jul = 5 hari, Options Expiry 31
-   Jul = 13 hari, sisa 166 hari di 2026, dihitung dari 18 Jul 2026)
-   sudah dicocokkan ulang dengan kalender resmi di atas — hasilnya
-   presisi. Pola "NFP = Jumat pertama" & "CPI = pertengahan bulan"
-   TERBUKTI TIDAK SELALU BENAR (contoh nyata: NFP Jan 2026 jatuh
-   di Jumat KEDUA, bukan pertama, karena penyesuaian BLS) — makanya
-   tanggal di bawah di-hardcode dari jadwal resmi, bukan diterka
-   pakai rumus "hari-ke-berapa" secara membabi buta.
-   Terakhir diverifikasi: 18 Jul 2026. Bank-bank sentral biasanya
-   umumkan jadwal tahun berikutnya sekitar Agu–Des tahun sebelumnya
-   — refresh array di bawah saat itu tiba (2027 dst).
-   Jobless Claims (tiap Kamis) & Options Expiry (Jumat terakhir
-   tiap bulan) SENGAJA tidak di-hardcode — dihitung otomatis lewat
-   rumus tanggal, jadi dua kartu itu tidak akan pernah basi.
+   INI BUKAN LIVE SCRAPING. Tanggal rate-decision & rilis data
+   di bawah ini di-cross-check satu per satu ke situs resmi
+   masing-masing bank sentral / lembaga statistik:
+     FOMC → federalreserve.gov/monetarypolicy/fomccalendars.htm
+     ECB  → ecb.europa.eu/press/calendars/mgcgc
+     BOE  → bankofengland.co.uk/monetary-policy/upcoming-mpc-dates
+     SNB  → snb.ch/en/the-snb/mandates-goals/monetary-policy/decisions
+     BOJ  → boj.or.jp (jadwal resmi 2026)
+     RBA  → rba.gov.au/schedules-events/board-meeting-schedules.html
+     BOC  → bankofcanada.ca (siaran pers jadwal 2026)
+     NFP/CPI/PPI/Core PCE/Retail Sales → BLS & BEA release schedule CY2026
+   Terakhir diverifikasi: 18 Jul 2026. Bank sentral biasanya umumkan
+   jadwal tahun berikutnya sekitar Agu–Des tahun sebelumnya — refresh
+   array di bawah saat itu tiba (2027 dst).
+   Jobless Claims (tiap Kamis) & Options Expiry (Jumat terakhir tiap
+   bulan) dihitung otomatis lewat rumus tanggal, jadi tidak pernah basi.
 ══════════════════════════════════════════════════════════════ */
 const EV_FOMC = [
   {date:'2026-01-28',time:'19:00',name:'FOMC Rate Decision',flag:'🇺🇸'},
@@ -1084,7 +1072,6 @@ const EV_RETAIL = [
 ];
 const ALL_SCHEDULED = [].concat(EV_FOMC,EV_ECB,EV_BOE,EV_SNB,EV_BOJ,EV_RBA,EV_BOC,EV_NFP,EV_CPI,EV_PPI,EV_PCE,EV_RETAIL);
 
-// Urutan prioritas untuk tie-break kalau 2 event jatuh di hari yang sama
 const REM_PRIORITY = ['Initial Jobless Claims','Nonfarm Payrolls (NFP)','US CPI (Inflation)',
   'FOMC Rate Decision','ECB Rate Decision','BOE Rate Decision','SNB Rate Decision',
   'BOJ Rate Decision','RBA Rate Decision','BOC Rate Decision','US PPI (Producer Prices)',
@@ -1093,17 +1080,15 @@ const REM_PRIORITY = ['Initial Jobless Claims','Nonfarm Payrolls (NFP)','US CPI 
 function remDateOnly(d){ return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); }
 function remDaysBetween(a,b){ return Math.round((remDateOnly(b)-remDateOnly(a))/86400000); }
 
-// Jobless Claims: setiap Kamis (dihitung otomatis, tidak pernah basi)
 function nextJoblessClaims(fromUTCMidnight){
   const d = new Date(fromUTCMidnight);
-  const diff = (4 - d.getUTCDay() + 7) % 7; // Kamis = 4
+  const diff = (4 - d.getUTCDay() + 7) % 7;
   d.setUTCDate(d.getUTCDate() + diff);
   return d;
 }
-// Options Expiry: Jumat terakhir tiap bulan (dihitung otomatis)
 function lastFridayOfMonth(year, monthIndex0){
-  const d = new Date(Date.UTC(year, monthIndex0+1, 0)); // hari terakhir bulan itu
-  const back = (d.getUTCDay() - 5 + 7) % 7; // Jumat = 5
+  const d = new Date(Date.UTC(year, monthIndex0+1, 0));
+  const back = (d.getUTCDay() - 5 + 7) % 7;
   d.setUTCDate(d.getUTCDate() - back);
   return d;
 }
@@ -1141,9 +1126,13 @@ function renderReminder(){
   });
 
   const nearest = combined[0];
+  const daysToNearest = remDaysBetween(today, nearest.d);
   document.getElementById('rem-hero-name').textContent = (nearest.flag?nearest.flag+' ':'') + nearest.name;
-  document.getElementById('rem-hero-num').textContent = remDaysBetween(today, nearest.d);
+  document.getElementById('rem-hero-num').textContent = daysToNearest;
   document.getElementById('rem-hero-sub').textContent = remFmtDate(nearest.d);
+
+  const ringPct = Math.round(100 - Math.min(daysToNearest,30)/30*95);
+  document.getElementById('rem-ring').style.setProperty('--rem-pct', ringPct);
 
   const fomcEvent = future.find(e=>e.name==='FOMC Rate Decision');
   document.getElementById('rem-fomc-date').textContent = fomcEvent ? remFmtDate(fomcEvent.d) : 'belum rilis resmi';
@@ -1158,7 +1147,7 @@ function renderReminder(){
   const yearEnd = new Date(Date.UTC(today.getUTCFullYear(),11,31));
   const daysLeftYear = remDaysBetween(today,yearEnd);
   document.getElementById('rem-focus').innerHTML =
-    `<b>Fokus sekarang:</b> event terdekat adalah <b>${nearest.name}</b> dalam <b>${remDaysBetween(today,nearest.d)} hari</b>`+
+    `<b>Fokus sekarang:</b> event terdekat adalah <b>${nearest.name}</b> dalam <b>${daysToNearest} hari</b>`+
     ` (${remFmtDate(nearest.d)}). Sisa <b>${daysLeftYear} hari</b> di ${today.getUTCFullYear()}.`+
     `<div class="rem-verified">Tanggal di-cross-check manual ke situs resmi tiap bank sentral & BLS/BEA · terakhir diverifikasi 18 Jul 2026 · bukan live-scraping</div>`;
 }
