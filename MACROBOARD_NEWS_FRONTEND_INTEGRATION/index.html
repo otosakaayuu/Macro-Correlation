@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>MacroBoard — Signal Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --void:#06080B;--panel:#0D131B;--panel2:#111926;--panel3:#161F2C;
+  --line:#232E3C;--line2:#324258;--line3:#44586F;
+  --ink:#E7ECF2;--ink-dim:#7C8798;--ink-faint:#3A4552;
+  --signal:#00E6B8;--signal-dim:#00A67F;--signal-glow:rgba(0,230,184,.4);
+  --amber:#FFB020;--amber-dim:#C98A18;--amber-glow:rgba(255,176,32,.35);
+  --loss:#FF4D5E;--loss-dim:#C7303F;--loss-glow:rgba(255,77,94,.35);
+  --purple:#9D71FF;--purp-bg:#241653;
+  --blue:#3D9EFF;--blue-bg:#122B4A;
+  --orange:#FF7A45;--orange-bg:#2A1608;
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;
+  --r-xs:2px;--r-sm:4px;--r-md:8px;--r-lg:14px;--r-full:999px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background-color:var(--void);color:var(--ink);font-family:var(--sans);
+  min-height:100vh;overflow-x:hidden;font-size:13px;
+  font-feature-settings:"tnum" 1;
+  background-image:
+    radial-gradient(ellipse 1100px 700px at 50% -8%, rgba(0,230,184,.06), transparent 60%),
+    radial-gradient(ellipse 700px 500px at 100% 105%, rgba(255,176,32,.04), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.012) 0px, rgba(255,255,255,.012) 1px, transparent 1px, transparent 3px);
+  background-attachment:fixed;
+}
+::selection{background:var(--signal);color:#001A14}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px;border-radius:2px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--void)}
+::-webkit-scrollbar-thumb{background:var(--line3);border-radius:var(--r-full);border:2px solid var(--void)}
+::-webkit-scrollbar-thumb:hover{background:var(--ink-faint)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(255,77,94,.5)}70%{box-shadow:0 0 0 6px rgba(255,77,94,0)}100%{box-shadow:0 0 0 0 rgba(255,77,94,0)}}
+
+/* ── TOP BAR ── */
+.topbar{
+  height:38px;background:rgba(13,19,27,.85);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px;gap:12px;position:sticky;top:0;z-index:30;
+  box-shadow:0 1px 0 0 rgba(0,230,184,.08);
+}
+.topbar-left{display:flex;align-items:center;gap:16px}
+.topbar-right{display:flex;align-items:center;gap:14px}
+.logo{display:flex;align-items:center;gap:8px}
+.logo-sq{
+  width:22px;height:22px;border-radius:5px;
+  background:linear-gradient(135deg,var(--signal),var(--signal-dim));
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:10px;font-weight:700;color:#00160F;
+  box-shadow:0 0 12px var(--signal-glow);
+}
+.logo-text-group{display:flex;flex-direction:column;line-height:1}
+.logo-text{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.logo-eyebrow{font-family:var(--mono);font-size:7.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-faint);margin-top:1px}
+.topbar-divider{width:1px;height:18px;background:var(--line)}
+
+.clock-group{display:flex;align-items:center;gap:10px}
+.clock-local{display:flex;flex-direction:column;align-items:flex-start}
+.clock-time{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--ink);letter-spacing:.05em;line-height:1}
+.clock-tz{font-family:var(--mono);font-size:9px;color:var(--ink-faint);letter-spacing:.1em;margin-top:2px}
+.clock-utc-group{display:flex;flex-direction:column;align-items:flex-start;padding-left:10px;border-left:1px solid var(--line)}
+.clock-utc{font-family:var(--mono);font-size:10px;color:var(--ink-faint);letter-spacing:.04em;line-height:1}
+.clock-utc-label{font-size:8px;color:var(--ink-faint);opacity:.6;margin-top:2px;letter-spacing:.1em}
+
+.sessions{display:flex;gap:3px;align-items:center}
+.sesh{
+  padding:0 6px;height:19px;border-radius:var(--r-sm);
+  font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.08em;
+  border:1px solid var(--line);color:var(--ink-faint);
+  display:flex;align-items:center;gap:3px;transition:all .3s;white-space:nowrap;
+}
+.sesh-dot{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.4;flex-shrink:0}
+.sesh.active .sesh-dot{opacity:1;animation:blink 2s infinite}
+.sesh.syd{border-color:#2A3442}
+.sesh.syd.active{background:#182230;border-color:#6B7A8A;color:#9AABBB}
+.sesh.tok{border-color:var(--blue-bg)}
+.sesh.tok.active{background:#0D2040;border-color:var(--blue);color:var(--blue)}
+.sesh.lon{border-color:#2A1E00}
+.sesh.lon.active{background:#1E1600;border-color:var(--amber);color:var(--amber)}
+.sesh.ny{border-color:#241653}
+.sesh.ny.active{background:#1A1140;border-color:var(--purple);color:var(--purple)}
+
+.live-badge{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:.15em;color:var(--signal)}
+.live-dot{width:5px;height:5px;border-radius:50%;background:var(--signal);animation:blink 2s infinite;box-shadow:0 0 6px var(--signal)}
+
+/* ── NAV ── */
+.nav{
+  background:rgba(13,19,27,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+  padding:0 16px;display:flex;gap:2px;
+  position:sticky;top:38px;z-index:29;
+}
+.nav-item{
+  padding:0 16px;height:34px;font-size:11px;font-weight:600;letter-spacing:.07em;
+  text-transform:uppercase;cursor:pointer;border:none;background:transparent;
+  color:var(--ink-faint);font-family:var(--sans);border-bottom:2px solid transparent;
+  transition:all .15s;display:flex;align-items:center;gap:6px;
+}
+.nav-item:hover{color:var(--ink-dim);background:rgba(255,255,255,.02)}
+.nav-item.on{color:var(--signal);border-bottom-color:var(--signal);text-shadow:0 0 14px var(--signal-glow)}
+
+.tab-pane{display:none}
+.tab-pane.on{display:block;animation:fadeSlide .28s ease}
+
+/* ═══════ REMINDER PANEL ═══════ */
+.reminder-panel{max-width:1200px;margin:0 auto;padding:14px 16px 0}
+.rem-hero{
+  background:linear-gradient(180deg, rgba(255,176,32,.05), transparent 55%), var(--panel);
+  border:1px solid var(--line);border-radius:var(--r-lg);
+  padding:13px 20px;display:flex;align-items:center;justify-content:space-between;
+  gap:18px;margin-bottom:7px;position:relative;overflow:hidden;
+}
+.rem-hero::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--amber),transparent)}
+.rem-hero-left{display:flex;flex-direction:column;gap:5px;min-width:0}
+.rem-hero-label{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-faint)}
+.rem-hero-name{font-size:17px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rem-hero-sub{font-size:10px;color:var(--ink-faint);font-family:var(--mono)}
+.rem-ring{
+  width:78px;height:78px;border-radius:50%;flex-shrink:0;
+  background:conic-gradient(var(--amber) calc(var(--rem-pct,0)*1%), var(--line) 0);
+  display:flex;align-items:center;justify-content:center;padding:4px;
+}
+.rem-ring-inner{
+  width:100%;height:100%;border-radius:50%;background:var(--panel2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+}
+.rem-hero-num{font-family:var(--mono);font-size:23px;font-weight:700;color:var(--amber);line-height:1;text-shadow:0 0 18px var(--amber-glow)}
+.rem-hero-unit{font-family:var(--mono);font-size:8px;color:var(--ink-faint);letter-spacing:.05em}
+
+.rem-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:7px}
+.rem-card{
+  position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);
+  padding:8px 14px;overflow:visible;
+}
+.rem-card::before,.rem-card::after{content:'';position:absolute;top:50%;transform:translateY(-50%);width:14px;height:14px;background:var(--void);border-radius:50%;border:1px solid var(--line)}
+.rem-card::before{left:-8px}
+.rem-card::after{right:-8px}
+.rem-card-label{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px;padding-bottom:6px;border-bottom:1px dashed var(--line2)}
+.rem-card-date{font-size:14px;font-weight:700;color:var(--ink)}
+.rem-card-days{font-family:var(--mono);font-size:10.5px;color:var(--amber);font-weight:700;margin-top:3px}
+
+.rem-focus{
+  background:rgba(255,176,32,.06);border:1px solid var(--amber-dim);border-radius:var(--r-md);
+  padding:7px 14px;font-size:10.5px;color:var(--ink-dim);margin-bottom:10px;line-height:1.5;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.rem-focus b{color:var(--amber);font-weight:700}
+.rem-verified{font-family:var(--mono);font-size:8.5px;color:var(--ink-faint);white-space:nowrap}
+.rem-verified a{color:var(--ink-faint)}
+
+/* ═══════ SIGNAL BOARD ═══════ */
+.sb-toolbar{
+  background:rgba(13,19,27,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+  padding:7px 16px;display:flex;flex-direction:column;gap:5px;
+  position:sticky;top:72px;z-index:28;
+}
+.sb-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sb-label{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint);font-family:var(--mono);white-space:nowrap;min-width:64px}
+.pill{
+  padding:0 10px;height:23px;font-size:10px;font-weight:600;letter-spacing:.05em;
+  border:1px solid var(--line);border-radius:var(--r-full);cursor:pointer;
+  background:var(--panel);color:var(--ink-dim);font-family:var(--sans);transition:all .12s;
+}
+.pill:hover{color:var(--ink);border-color:var(--line3);background:var(--panel2)}
+.pill.on{border-color:var(--signal-dim);color:var(--signal);background:rgba(0,230,184,.1)}
+.pill-ind{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.03em;height:23px;padding:0 9px;border-radius:var(--r-sm)}
+.pill-ind.on{border-color:var(--signal-dim);color:var(--signal);background:rgba(0,230,184,.1);box-shadow:0 0 10px -3px var(--signal-glow)}
+.dir-pill-up{border-color:var(--line);color:var(--ink-dim);background:var(--panel)}
+.dir-pill-up.on{border-color:var(--signal-dim);color:var(--signal);background:rgba(0,230,184,.1)}
+.dir-pill-dn{border-color:var(--line);color:var(--ink-dim);background:var(--panel)}
+.dir-pill-dn.on{border-color:var(--loss-dim);color:var(--loss);background:rgba(255,77,94,.1)}
+
+.insight-bar{
+  background:var(--panel);border-bottom:1px solid var(--line);
+  padding:8px 16px;display:flex;align-items:center;gap:10px;border-left:2px solid var(--signal);
+}
+.ib-indicator{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--signal);background:rgba(0,230,184,.08);border:1px solid var(--signal-dim);border-radius:var(--r-sm);padding:2px 7px;flex-shrink:0}
+.ib-title{font-size:11.5px;font-weight:700;color:var(--ink);flex-shrink:0}
+.ib-sep{width:1px;height:12px;background:var(--line)}
+.ib-desc{font-size:11px;color:var(--ink-dim);line-height:1.4}
+
+.board-wrap{max-width:1200px;margin:0 auto;padding:11px 16px 60px}
+.legend-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:11px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.leg-item{display:flex;align-items:center;gap:5px}
+.leg-note{font-size:9px;color:var(--ink-faint)}
+
+.sec-wrap{margin-bottom:20px}
+.sec-header{display:flex;align-items:center;gap:8px;margin-bottom:7px;padding:4px 0;border-bottom:1px solid var(--line)}
+.sec-icon{color:var(--signal-dim);font-size:11px}
+.sec-name{font-size:9px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);font-family:var(--mono)}
+.sec-count{font-size:9px;color:var(--ink-faint);font-family:var(--mono)}
+.asset-grid{display:grid;gap:6px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);
+  padding:10px 12px;transition:transform .15s ease,border-color .15s ease,background .15s ease;
+  display:flex;flex-direction:column;gap:7px;animation:fadeSlide .3s ease backwards;
+}
+.card:hover{background:var(--panel2);border-color:var(--line3);transform:translateY(-1px)}
+.card-strong-up{border-color:rgba(0,230,184,.3);background:linear-gradient(180deg,rgba(0,230,184,.05),transparent 45%),var(--panel)}
+.card-strong-dn{border-color:rgba(255,77,94,.3);background:linear-gradient(180deg,rgba(255,77,94,.05),transparent 45%),var(--panel)}
+.card-row1{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.c-ticker{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink);letter-spacing:.03em}
+.c-sub{font-size:9px;color:var(--ink-faint);margin-top:1px}
+
+.badge{display:inline-flex;align-items:center;font-size:9px;font-weight:700;font-family:var(--mono);padding:2px 7px;border-radius:var(--r-full);letter-spacing:.04em;white-space:nowrap;border:1px solid transparent}
+.b-s2{background:rgba(0,230,184,.14);color:var(--signal);border-color:rgba(0,230,184,.4);box-shadow:0 0 10px -3px var(--signal-glow)}
+.b-s1{background:rgba(0,230,184,.06);color:var(--signal-dim);border-color:rgba(0,166,127,.35)}
+.b-n0{background:var(--panel3);color:var(--ink-dim);border-color:var(--line2)}
+.b-m1{background:rgba(255,77,94,.07);color:#ff8891;border-color:rgba(255,77,94,.3)}
+.b-m2{background:rgba(255,77,94,.15);color:var(--loss);border-color:rgba(255,77,94,.45);box-shadow:0 0 10px -3px var(--loss-glow)}
+.b-na{color:var(--ink-faint);font-size:10px;font-family:var(--mono)}
+
+.sig-row{display:flex;align-items:center;gap:8px}
+.sig-meter{display:flex;align-items:flex-end;gap:2px;height:19px}
+.sig-bar{width:4px;border-radius:1px;background:var(--line2);transition:background .2s}
+.sig-bar:nth-child(1){height:6px}
+.sig-bar:nth-child(2){height:10px}
+.sig-bar:nth-child(3){height:13px}
+.sig-bar:nth-child(4){height:16px}
+.sig-bar:nth-child(5){height:19px}
+.sig-bar.lit-up{background:var(--signal);box-shadow:0 0 6px var(--signal-glow)}
+.sig-bar.lit-dn{background:var(--loss);box-shadow:0 0 6px var(--loss-glow)}
+.sig-pct{font-family:var(--mono);font-size:9.5px;color:var(--ink-dim);margin-left:auto}
+.c-reason{font-size:9.5px;color:var(--ink-dim);line-height:1.5;padding-top:6px;border-top:1px dashed var(--line)}
+
+/* ═══════ SHOCKS ═══════ */
+.shocks-page{max-width:1200px;margin:0 auto;padding:14px 16px 60px}
+.shocks-header{margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.shocks-header h2{font-size:14px;font-weight:700;color:var(--ink);letter-spacing:.03em;margin-bottom:5px;display:flex;align-items:center;gap:7px}
+.shocks-header p{font-size:11px;color:var(--ink-dim);line-height:1.6;max-width:760px}
+.shocks-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px}
+.shock-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;transition:border-color .15s}
+.shock-card:hover{border-color:var(--line3)}
+.shock-card-head{
+  padding:11px 14px;background:var(--panel2);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.shock-head-left{display:flex;align-items:center;gap:9px}
+.shock-icon{font-size:18px;line-height:1;width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:var(--panel3);border-radius:var(--r-sm);flex-shrink:0}
+.shock-trigger-name{font-size:12px;font-weight:700;color:var(--ink);letter-spacing:.02em}
+.shock-trigger-sub{font-size:9px;color:var(--ink-faint);margin-top:1px;font-family:var(--mono)}
+.shock-tag{font-family:var(--mono);font-size:9px;font-weight:700;padding:3px 8px;border-radius:var(--r-full);white-space:nowrap}
+.shock-tag-up{background:rgba(0,230,184,.1);color:var(--signal);border:1px solid rgba(0,230,184,.35)}
+.shock-tag-dn{background:rgba(255,77,94,.1);color:var(--loss);border:1px solid rgba(255,77,94,.35)}
+.shock-body{padding:12px 14px}
+.shock-context{font-size:10px;color:var(--ink-dim);line-height:1.65;margin-bottom:10px;padding:8px 10px;background:var(--void);border-radius:var(--r-sm);border-left:2px solid var(--line3)}
+.shock-chain{display:flex;flex-direction:column;gap:0;position:relative}
+.shock-chain::before{content:'';position:absolute;left:84px;top:10px;bottom:10px;width:1px;background:var(--line2)}
+.shock-row{display:flex;align-items:flex-start;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.shock-row:last-child{border-bottom:none}
+.shock-asset-id{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--ink-dim);width:68px;flex-shrink:0;padding-top:1px}
+.shock-dir-icon{font-size:12px;flex-shrink:0;width:16px;text-align:center;padding-top:1px;position:relative;z-index:1}
+.shock-dir-icon.up{color:var(--signal)}
+.shock-dir-icon.dn{color:var(--loss)}
+.shock-dir-icon.neutral{color:var(--ink-faint)}
+.shock-why{font-size:10px;color:var(--ink-dim);line-height:1.5;flex:1}
+
+/* ═══════ CALENDAR ═══════ */
+.cal-page{max-width:1200px;margin:0 auto;padding:14px 16px 60px}
+.cal-toprow{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.cal-title-group h2{font-size:14px;font-weight:700;color:var(--ink);letter-spacing:.03em}
+.cal-title-group p{font-size:10px;color:var(--ink-faint);margin-top:3px}
+.cal-title-group a{color:var(--signal-dim);text-decoration:none}
+.cal-filters-group{display:flex;gap:4px;flex-wrap:wrap}
+.cal-f-btn{
+  padding:0 12px;height:26px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+  border:1px solid var(--line);border-radius:var(--r-full);cursor:pointer;background:var(--panel);
+  color:var(--ink-dim);font-family:var(--sans);transition:all .12s;
+}
+.cal-f-btn:hover{color:var(--ink);border-color:var(--line3);background:var(--panel2)}
+.cal-f-btn.on{background:var(--signal);border-color:var(--signal);color:#00160F;font-weight:700}
+
+.cat-filters{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.cat-f-btn{
+  padding:0 10px;height:22px;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  border:1px solid var(--line);border-radius:var(--r-sm);cursor:pointer;background:var(--panel);
+  color:var(--ink-dim);font-family:var(--mono);transition:all .12s;
+}
+.cat-f-btn:hover{color:var(--ink)}
+.cat-f-btn.on-rate{border-color:var(--purple);color:var(--purple);background:var(--purp-bg)}
+.cat-f-btn.on-infl{border-color:var(--amber);color:var(--amber);background:#241a00}
+.cat-f-btn.on-gdp{border-color:var(--blue);color:var(--blue);background:var(--blue-bg)}
+.cat-f-btn.on-labor{border-color:var(--signal);color:var(--signal);background:rgba(0,230,184,.08)}
+.cat-f-btn.on-biz{border-color:var(--line3);color:var(--ink-dim);background:var(--panel3)}
+.cat-f-btn.on-energy{border-color:var(--orange);color:var(--orange);background:var(--orange-bg)}
+.cat-f-btn.on-earnings{border-color:#B07EFF;color:#B07EFF;background:#1E0A3A}
+
+.cal-tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-md)}
+.cal-tbl{width:100%;border-collapse:collapse}
+.cal-tbl thead tr{background:var(--panel2);border-bottom:2px solid var(--line2)}
+.cal-tbl th{
+  padding:8px 10px;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink-dim);font-family:var(--mono);text-align:left;white-space:nowrap;
+  border-right:1px solid var(--line);
+}
+.cal-tbl th:last-child{border-right:none}
+.cal-tbl td{
+  padding:9px 10px;border-bottom:1px solid var(--line);
+  border-right:1px solid var(--line);vertical-align:top;
+}
+.cal-tbl td:last-child{border-right:none}
+.cal-tbl tbody tr:hover td{background:rgba(255,255,255,.015)}
+.cal-tbl tr:last-child td{border-bottom:none}
+.cal-tbl tr.day-header td{
+  background:var(--panel2);padding:6px 10px;
+  border-bottom:1px solid var(--line2);
+}
+.cal-tbl tr.day-header:hover td{background:var(--panel2)}
+.day-header-text{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
+.day-today-badge{display:inline-block;margin-left:8px;padding:2px 8px;background:var(--signal);color:#00160F;font-family:var(--mono);font-size:9px;font-weight:700;border-radius:var(--r-full);letter-spacing:.1em;vertical-align:middle}
+
+.tc-time{font-family:var(--mono);font-size:12px;color:var(--ink-dim);white-space:nowrap}
+.tc-flag{font-size:15px;line-height:1}
+.tc-country{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--ink);letter-spacing:.05em;margin-top:2px}
+.tc-pair{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--signal-dim);letter-spacing:.02em;margin-top:3px;white-space:nowrap}
+.evt-name-main{font-size:13px;font-weight:600;color:var(--ink);line-height:1.35}
+.evt-name-desc{font-size:11px;color:var(--ink-faint);margin-top:3px;line-height:1.5;max-width:260px}
+
+.impact-cell{display:flex;align-items:center;gap:5px;padding-top:2px}
+.imp-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.imp-dot-high{background:var(--loss);animation:pulseRing 2.4s infinite}
+.imp-dot-med{background:var(--amber)}
+.imp-dot-low{background:var(--ink-faint)}
+.imp-label{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.04em}
+.imp-high-txt{color:var(--loss)}
+.imp-med-txt{color:var(--amber)}
+.imp-low-txt{color:var(--ink-faint)}
+
+.cat-pill{display:inline-block;padding:2px 7px;border-radius:var(--r-sm);font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.06em;border:1px solid;white-space:nowrap}
+.cp-rate{color:var(--purple);border-color:var(--purp-bg);background:rgba(157,113,255,.08)}
+.cp-infl{color:var(--amber);border-color:#3A2900;background:rgba(255,176,32,.08)}
+.cp-gdp{color:var(--blue);border-color:var(--blue-bg);background:rgba(61,158,255,.08)}
+.cp-labor{color:var(--signal);border-color:#0A3A2C;background:rgba(0,230,184,.08)}
+.cp-biz{color:var(--ink-dim);border-color:var(--line);background:var(--panel3)}
+.cp-energy{color:var(--orange);border-color:var(--orange-bg);background:rgba(255,122,69,.08)}
+.cp-holiday{color:var(--ink-faint);border-color:var(--line);background:var(--panel3)}
+.cp-earnings{color:#B07EFF;border-color:var(--purp-bg);background:rgba(176,126,255,.08)}
+
+.tc-signal{font-size:11.5px;color:var(--ink-dim);line-height:1.55;max-width:240px}
+
+.cal-tbl tr.row-today td{background:rgba(0,230,184,.03)}
+.cal-tbl tr.row-today td:first-child{border-left:2px solid var(--signal)}
+.cal-tbl tr.row-nfp td{background:rgba(255,77,94,.04)}
+.cal-tbl tr.row-nfp .evt-name-main{color:var(--loss)}
+
+@media(max-width:768px){
+  .clock-utc-group,.sessions{display:none}
+  .g4{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:repeat(2,1fr)}
+  .shocks-grid{grid-template-columns:1fr}
+  .cal-page,.shocks-page,.board-wrap{padding:10px 10px 40px}
+  .rem-grid{grid-template-columns:1fr}
+  .rem-card::before,.rem-card::after{display:none}
+  .rem-hero{flex-direction:column;align-items:flex-start;gap:12px}
+  .rem-ring{align-self:flex-end}
+}
+
+/* ═══════ LIVE DATA ═══════ */
+.live-box{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 14px;margin-bottom:10px;overflow-x:auto}
+.live-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:9px;color:var(--ink-faint);letter-spacing:.08em;margin-bottom:6px}
+.live-tbl{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px}
+.live-tbl th{font-size:9px;color:var(--ink-faint);text-align:right;padding:3px 6px;border-bottom:1px solid var(--line)}
+.live-tbl td{text-align:right;padding:3px 6px;white-space:nowrap}
+.live-tbl th:first-child,.live-tbl td:first-child{text-align:left}
+#live-info{padding:6px 16px;font-family:var(--mono);font-size:10px;color:var(--ink-dim);border-bottom:1px solid var(--line)}
+.fred-note{max-width:1200px;margin:0 auto;padding:0 16px 30px;font-size:9px;color:var(--ink-faint);font-family:var(--mono)}
+</style>
+  <link rel="stylesheet" href="news.css"/>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">
+      <div class="logo-sq">M</div>
+      <div class="logo-text-group">
+        <div class="logo-text">MacroBoard</div>
+        <div class="logo-eyebrow">Signal Terminal</div>
+      </div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="sessions">
+      <div class="sesh syd" id="sesh-syd"><div class="sesh-dot"></div>SYD</div>
+      <div class="sesh tok" id="sesh-tok"><div class="sesh-dot"></div>TOK</div>
+      <div class="sesh lon" id="sesh-lon"><div class="sesh-dot"></div>LON</div>
+      <div class="sesh ny"  id="sesh-ny"><div class="sesh-dot"></div>NY</div>
+    </div>
+    <div class="topbar-divider"></div>
+    <div class="clock-group">
+      <div class="clock-local">
+        <div class="clock-time" id="clk-local">--:--:--</div>
+        <div class="clock-tz" id="clk-tz-label">LOCAL</div>
+      </div>
+      <div class="clock-utc-group">
+        <div class="clock-utc" id="clk-utc">--:--</div>
+        <div class="clock-utc-label">UTC</div>
+      </div>
+    </div>
+    <div class="topbar-divider"></div>
+    <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nav-item on" onclick="switchTab('signals',this)">📊 Signal Board</button>
+  <button class="nav-item" onclick="switchTab('shocks',this)">⚡ Correlation Shocks</button>
+  <button class="nav-item" onclick="switchTab('cal',this)">📅 Economic Calendar</button>
+  <button class="nav-item" onclick="switchTab('news',this)">🗞️ News Intelligence</button>
+</div>
+
+<div class="reminder-panel" id="reminder-panel">
+  <div class="rem-hero">
+    <div class="rem-hero-left">
+      <div class="rem-hero-label">Event Terdekat</div>
+      <div class="rem-hero-name" id="rem-hero-name">Memuat…</div>
+      <div class="rem-hero-sub" id="rem-hero-sub">&nbsp;</div>
+    </div>
+    <div class="rem-ring" id="rem-ring">
+      <div class="rem-ring-inner">
+        <div class="rem-hero-num" id="rem-hero-num">–</div>
+        <div class="rem-hero-unit">hari lagi</div>
+      </div>
+    </div>
+  </div>
+  <div class="rem-grid">
+    <div class="rem-card">
+      <div class="rem-card-label">Next FOMC</div>
+      <div class="rem-card-date" id="rem-fomc-date">–</div>
+      <div class="rem-card-days" id="rem-fomc-days">–</div>
+    </div>
+    <div class="rem-card">
+      <div class="rem-card-label">Jobless Claims</div>
+      <div class="rem-card-date" id="rem-jc-date">–</div>
+      <div class="rem-card-days" id="rem-jc-days">–</div>
+    </div>
+    <div class="rem-card">
+      <div class="rem-card-label">Options Expiry</div>
+      <div class="rem-card-date" id="rem-oe-date">–</div>
+      <div class="rem-card-days" id="rem-oe-days">–</div>
+    </div>
+  </div>
+  <div class="rem-focus" id="rem-focus">Menghitung…</div>
+</div>
+
+<div class="reminder-panel">
+  <div class="live-box">
+    <div class="live-head"><span>HARGA LIVE · CEX vs DEX</span><span id="px-status">memuat…</span></div>
+    <table class="live-tbl">
+      <thead><tr><th>ASET</th><th id="px-cex">CEX</th><th>24J</th><th>HYPERLIQUID PERP</th><th>SELISIH</th><th>FUNDING/JAM</th></tr></thead>
+      <tbody id="px-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="tab-pane on" id="tab-signals">
+  <div class="sb-toolbar">
+    <div class="sb-row">
+      <span class="sb-label">CATEGORY</span>
+      <div id="grpRow"></div>
+    </div>
+    <div class="sb-row">
+      <span class="sb-label">INDICATOR</span>
+      <div id="indRow"></div>
+    </div>
+    <div class="sb-row">
+      <span class="sb-label">DIRECTION</span>
+      <div id="dirRow"></div>
+    </div>
+  </div>
+  <div class="insight-bar">
+    <span class="ib-indicator" id="ib-ind">--</span>
+    <span class="ib-title" id="ib-title">--</span>
+    <div class="ib-sep"></div>
+    <span class="ib-desc" id="ib-desc">--</span>
+  </div>
+  <div id="live-info">Memuat data…</div>
+  <div class="board-wrap">
+    <div class="legend-row">
+      <div class="leg-item"><span class="badge b-s2">LONG ↑↑</span><span class="leg-note">Bullish kuat</span></div>
+      <div class="leg-item"><span class="badge b-s1">LONG ↑</span><span class="leg-note">Bullish</span></div>
+      <div class="leg-item"><span class="badge b-n0">NEUTRAL</span><span class="leg-note">Mixed</span></div>
+      <div class="leg-item"><span class="badge b-m1">SHORT ↓</span><span class="leg-note">Bearish</span></div>
+      <div class="leg-item"><span class="badge b-m2">SHORT ↓↓</span><span class="leg-note">Bearish kuat</span></div>
+      <div class="leg-item"><span class="b-na">—</span><span class="leg-note">Tidak relevan</span></div>
+      <span style="font-size:9px;color:var(--ink-faint);margin-left:auto;font-family:var(--mono)">Bar = estimasi prob historis</span>
+    </div>
+    <div id="board"></div>
+  </div>
+</div>
+
+<div class="tab-pane" id="tab-shocks">
+  <div class="shocks-page">
+    <div class="shocks-header">
+      <h2>⚡ Correlation Shock Map</h2>
+      <p>Kalau <strong>A bergerak</strong>, biasanya <strong>B ikut bergerak</strong>. Ini kecenderungan historis — bukan garansi. Konfirmasi selalu dengan konteks pasar saat ini.</p>
+    </div>
+    <div class="live-box">
+      <div class="live-head"><span>KORELASI TERUKUR: BTC vs MAKRO (return harian)</span><span>-1 berlawanan · 0 tak terkait · +1 searah</span></div>
+      <table class="live-tbl">
+        <thead><tr><th>ASET MAKRO</th><th>30 HARI</th><th>90 HARI</th><th>DATA S/D</th></tr></thead>
+        <tbody id="corr-body"><tr><td colspan="4">Menunggu data FRED…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="shocks-grid" id="shock-grid"></div>
+  </div>
+</div>
+
+<div class="tab-pane" id="tab-cal">
+  <div class="cal-page">
+    <div class="cal-toprow">
+      <div class="cal-title-group">
+        <h2>Economic Calendar</h2>
+        <p>Focus: 🇺🇸 US · 🇪🇺 EUR · 🇬🇧 UK · 🇯🇵 JP · 🇦🇺 AU · 🇨🇦 CA · 🇨🇭 CH · 🇨🇳 CN &nbsp;|&nbsp; Waktu dalam UTC · <a href="https://tradingeconomics.com/calendar" target="_blank">Real-time: tradingeconomics.com ↗</a></p>
+      </div>
+      <div class="cal-filters-group">
+        <button class="cal-f-btn on" onclick="setImpact('all',this)">All</button>
+        <button class="cal-f-btn" onclick="setImpact('high',this)">High Impact</button>
+        <button class="cal-f-btn" onclick="setImpact('today',this)">Today</button>
+      </div>
+    </div>
+    <div class="cat-filters" id="catFiltersRow"></div>
+    <div class="cal-tbl-wrap">
+      <table class="cal-tbl">
+        <thead>
+          <tr>
+            <th style="width:60px">TIME<br><span style="font-size:8px;color:var(--ink-faint)">(UTC)</span></th>
+            <th style="width:110px">CTR / PAIR</th>
+            <th>EVENT</th>
+            <th style="width:100px">CATEGORY</th>
+            <th style="width:64px">IMPACT</th>
+            <th>MARKET SIGNAL (IF BEAT)</th>
+          </tr>
+        </thead>
+        <tbody id="cal-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="tab-pane" id="tab-news">
+  <div class="ni-shell" id="news-app">
+    <div class="ni-head">
+      <div>
+        <div class="ni-kicker">MACROBOARD / GLOBAL EVENT MONITOR</div>
+        <div class="ni-title">NEWS INTELLIGENCE</div>
+        <div class="ni-sub">Global events, multi-source coverage and macro context — integrated into the Signal Terminal.</div>
+      </div>
+      <div class="ni-status" id="ni-status"><span class="ni-led"></span>CONNECTING TO NEWS SNAPSHOT…</div>
+    </div>
+    <div class="ni-kpis" id="ni-kpis"></div>
+    <div class="ni-toolbar">
+      <div class="ni-modes" id="ni-modes">
+        <button class="ni-btn on" data-ni-mode="today">Today / Focus</button>
+        <button class="ni-btn" data-ni-mode="latest">Latest / Briefing</button>
+      </div>
+      <div class="ni-search">
+        <input id="ni-search" type="search" placeholder="Search events, sources, themes…" aria-label="Search news"/>
+        <select id="ni-days" class="ni-btn" aria-label="Time range">
+          <option value="1">24H</option><option value="3" selected>3D</option><option value="7">7D</option><option value="10">10D</option>
+        </select>
+        <button class="ni-btn" id="ni-refresh" type="button">↻ Refresh</button>
+      </div>
+    </div>
+    <div class="ni-cats" id="ni-cats"></div>
+    <div class="ni-grid" style="margin-top:10px">
+      <div class="ni-main">
+        <div class="ni-panel">
+          <h3>TOP EVENT / MULTI-SOURCE COVERAGE</h3>
+          <div class="ni-lead" id="ni-lead"><div class="ni-empty">Loading news snapshot…</div></div>
+        </div>
+        <div class="ni-panel">
+          <div class="ni-toolbar"><h3 style="margin:0">EVENT BRIEFING / RELATED REPORTS</h3><span class="ni-meta">Grouped by headline similarity · not semantic verification</span></div>
+          <div id="ni-clusters"></div>
+        </div>
+      </div>
+      <aside class="ni-side">
+        <div class="ni-panel"><h3>MARKET THEMES · 24H</h3><div class="ni-side-list" id="ni-themes"></div></div>
+        <div class="ni-panel"><h3>MACROBOARD SNAPSHOT · INDICATORS TO WATCH</h3><div id="ni-macro"></div></div>
+        <div class="ni-panel"><h3>PREDICTION MARKETS · POLYMARKET</h3><div id="ni-odds"></div></div>
+        <div class="ni-panel"><h3>NEWS SOURCE HEALTH</h3><div id="ni-sources"></div></div>
+      </aside>
+    </div>
+    <div class="ni-foot">Headline tone and theme labels use deterministic keyword rules. They do not establish causality or imply a trade. Open the original publisher for full context.</div>
+  </div>
+</div>
+
+<div class="fred-note"><div id="fred-status"></div>This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.</div>
+
+<script>
+function pad(n){return String(n).padStart(2,'0')}
+
+function updateClock(){
+  const now = new Date();
+  const lh = now.getHours(), lm = now.getMinutes(), ls = now.getSeconds();
+  document.getElementById('clk-local').textContent = `${pad(lh)}:${pad(lm)}:${pad(ls)}`;
+  try{
+    const tzName = Intl.DateTimeFormat(undefined,{timeZoneName:'short'}).format(now).split(' ').pop();
+    document.getElementById('clk-tz-label').textContent = tzName||'LOCAL';
+  }catch(e){
+    document.getElementById('clk-tz-label').textContent = 'LOCAL';
+  }
+  const uh = now.getUTCHours(), um = now.getUTCMinutes();
+  document.getElementById('clk-utc').textContent = `${pad(uh)}:${pad(um)}`;
+  const uNow = uh + um/60;
+  const inSesh=(o,c)=> o<c ? uNow>=o&&uNow<c : uNow>=o||uNow<c;
+  document.getElementById('sesh-syd').classList.toggle('active', inSesh(21,6));
+  document.getElementById('sesh-tok').classList.toggle('active', inSesh(23,8));
+  document.getElementById('sesh-lon').classList.toggle('active', inSesh(7,16));
+  document.getElementById('sesh-ny') .classList.toggle('active', inSesh(12,21));
+}
+updateClock();
+setInterval(updateClock,1000);
+
+function switchTab(id, btn){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('on'));
+  document.getElementById('tab-'+id).classList.add('on');
+  if(btn) btn.classList.add('on');
+}
+
+/* ══════════════════════════════════════════
+   SIGNAL BOARD
+══════════════════════════════════════════ */
+const IND_GROUPS=[
+  {id:'crypto',label:'Crypto',inds:[
+    {id:'TOTAL',desc:'Total crypto mkt cap naik'},
+    {id:'TOTAL2',desc:'Crypto ex-BTC naik'},
+    {id:'TOTAL3',desc:'Crypto ex-BTC & ETH naik'},
+    {id:'OTHERS',desc:'Alt caps naik'},
+    {id:'OTHERS.D',desc:'Alt dominance naik'},
+  ]},
+  {id:'fxsent',label:'FX & Sentiment',inds:[
+    {id:'DXY',desc:'Dollar Index (DXY) naik'},
+    {id:'VIX',desc:'Fear gauge (VIX) naik'},
+    {id:'MOVE',desc:'Bond volatility (MOVE) naik'},
+  ]},
+  {id:'bonds',label:'Bonds',inds:[
+    {id:'US02Y',desc:'US 2Y yield naik'},
+    {id:'US10Y',desc:'US 10Y yield naik'},
+  ]},
+  {id:'macro',label:'Macro / Fed',inds:[
+    {id:'WALCL',desc:'Fed balance sheet naik'},
+    {id:'RRPONTSY',desc:'Reverse repo naik'},
+    {id:'PCEPILFE',desc:'Core PCE naik'},
+    {id:'CPIAUCSL',desc:'CPI naik'},
+    {id:'WTREGEN',desc:'Treasury reserves naik'},
+    {id:'UNRATE',desc:'Unemployment naik'},
+    {id:'FEDFUNDS',desc:'Fed funds rate naik'},
+    {id:'M2SL',desc:'M2 money supply naik'},
+    {id:'GDPC1',desc:'Real GDP naik'},
+    {id:'RECPROUS',desc:'Recession probability naik'},
+    {id:'T5YIE',desc:'5Y breakeven inflation naik'},
+    {id:'HG1',desc:'Copper futures naik'},
+  ]},
+];
+
+const C={
+  'TOTAL':{BTC:2,ETH:2,ALT:2},
+  'TOTAL2':{BTC:0,ETH:2,ALT:2},
+  'TOTAL3':{BTC:0,ETH:0,ALT:2},
+  'OTHERS':{BTC:-1,ETH:0,ALT:2},
+  'OTHERS.D':{BTC:-1,ETH:0,ALT:2},
+  'DXY':{BTC:-1,ETH:-1,ALT:-1,GOLD:-2,SILVER:-1,OIL:-1,COPPER:-1,EURUSD:-2,USDJPY:1,EURJPY:0,EURAUD:1,AUDJPY:-1,CADJPY:-1,EURCAD:0,AUDCAD:0,AUDUSD:-2,GBPCAD:0,USDCAD:1,GBPUSD:-1,EURGBP:0,USDCHF:1,NZDJPY:-1,AUDCHF:-2,AUDNZD:0,CHFJPY:0,EURCHF:0,EURNZD:1,GBPAUD:1,SPY:0,QQQ:-1},
+  'VIX':{BTC:-2,ETH:-2,ALT:-2,GOLD:1,SILVER:0,OIL:-1,COPPER:-2,EURUSD:-1,USDJPY:-2,EURJPY:-2,EURAUD:1,AUDJPY:-2,CADJPY:-2,EURCAD:1,AUDCAD:-1,AUDUSD:-1,GBPCAD:-1,USDCAD:1,GBPUSD:-1,EURGBP:1,USDCHF:-1,NZDJPY:-2,AUDCHF:-2,AUDNZD:0,CHFJPY:-1,EURCHF:-1,EURNZD:1,GBPAUD:1,SPY:-2,QQQ:-2},
+  'MOVE':{BTC:-1,ETH:-1,ALT:-1,GOLD:0,SILVER:-1,OIL:-1,COPPER:-1,EURUSD:-1,USDJPY:0,EURJPY:-1,EURAUD:0,AUDJPY:-1,CADJPY:-1,EURCAD:0,AUDCAD:-1,AUDUSD:-1,GBPCAD:-1,USDCAD:1,GBPUSD:-1,EURGBP:0,USDCHF:0,NZDJPY:-1,AUDCHF:-1,AUDNZD:0,CHFJPY:0,EURCHF:-1,EURNZD:0,GBPAUD:0,SPY:-1,QQQ:-1},
+  'US02Y':{BTC:-1,ETH:-1,ALT:-1,GOLD:-1,SILVER:-1,OIL:0,COPPER:0,EURUSD:-2,USDJPY:2,EURJPY:1,EURAUD:1,AUDJPY:1,CADJPY:1,EURCAD:-1,AUDCAD:-1,AUDUSD:-1,GBPCAD:-1,USDCAD:1,GBPUSD:-1,EURGBP:0,USDCHF:2,NZDJPY:1,AUDCHF:-1,AUDNZD:0,CHFJPY:1,EURCHF:1,EURNZD:0,GBPAUD:0,SPY:-1,QQQ:-2},
+  'US10Y':{BTC:-1,ETH:-1,ALT:-1,GOLD:-2,SILVER:-1,OIL:0,COPPER:0,EURUSD:-1,USDJPY:2,EURJPY:1,EURAUD:0,AUDJPY:1,CADJPY:1,EURCAD:-1,AUDCAD:-1,AUDUSD:-1,GBPCAD:0,USDCAD:1,GBPUSD:-1,EURGBP:0,USDCHF:1,NZDJPY:1,AUDCHF:-1,AUDNZD:0,CHFJPY:1,EURCHF:0,EURNZD:0,GBPAUD:0,SPY:-1,QQQ:-2},
+  'WALCL':{BTC:2,ETH:2,ALT:2,GOLD:2,SILVER:2,OIL:1,COPPER:1,EURUSD:1,USDJPY:-1,EURJPY:1,EURAUD:-1,AUDJPY:2,CADJPY:1,EURCAD:0,AUDCAD:1,AUDUSD:2,GBPCAD:1,USDCAD:-1,GBPUSD:1,EURGBP:0,USDCHF:-1,NZDJPY:2,AUDCHF:2,AUDNZD:0,CHFJPY:1,EURCHF:1,EURNZD:1,GBPAUD:-1,SPY:2,QQQ:2},
+  'RRPONTSY':{BTC:-1,ETH:-1,ALT:-1,GOLD:-1,SILVER:-1,OIL:0,COPPER:-1,EURUSD:-1,USDJPY:1,EURJPY:-1,EURAUD:0,AUDJPY:-1,CADJPY:-1,EURCAD:0,AUDCAD:-1,AUDUSD:-1,GBPCAD:-1,USDCAD:1,GBPUSD:-1,EURGBP:0,USDCHF:1,NZDJPY:-1,AUDCHF:-1,AUDNZD:0,CHFJPY:0,EURCHF:-1,EURNZD:-1,GBPAUD:0,SPY:-1,QQQ:-1},
+  'PCEPILFE':{BTC:-1,ETH:-1,ALT:-1,GOLD:0,SILVER:0,OIL:1,COPPER:0,EURUSD:-1,USDJPY:1,EURJPY:0,EURAUD:0,AUDJPY:0,CADJPY:0,EURCAD:0,AUDCAD:0,AUDUSD:-1,GBPCAD:0,USDCAD:1,GBPUSD:-1,EURGBP:0,USDCHF:1,NZDJPY:0,AUDCHF:-1,AUDNZD:0,CHFJPY:0,EURCHF:0,EURNZD:0,GBPAUD:0,SPY:-1,QQQ:-1},
+  'CPIAUCSL':{BTC:-1,ETH:-1,ALT:-1,GOLD:1,SILVER:1,OIL:1,COPPER:1,EURUSD:-1,USDJPY:1,EURJPY:0,EURAUD:0,AUDJPY:0,CADJPY:0,EURCAD:0,AUDCAD:0,AUDUSD:-1,GBPCAD:0,USDCAD:0,GBPUSD:-1,EURGBP:0,USDCHF:0,NZDJPY:0,AUDCHF:-1,AUDNZD:0,CHFJPY:0,EURCHF:0,EURNZD:0,GBPAUD:0,SPY:-1,QQQ:-1},
+  'WTREGEN':{BTC:-1,ETH:-1,ALT:-1,GOLD:-1,SILVER:-1,OIL:0,COPPER:-1,EURUSD:-1,USDJPY:1,EURJPY:-1,EURAUD:0,AUDJPY:-1,CADJPY:-1,EURCAD:0,AUDCAD:-1,AUDUSD:-1,GBPCAD:-1,USDCAD:1,GBPUSD:-1,EURGBP:0,USDCHF:1,NZDJPY:-1,AUDCHF:-1,AUDNZD:0,CHFJPY:0,EURCHF:-1,EURNZD:0,GBPAUD:0,SPY:-1,QQQ:-1},
+  'UNRATE':{BTC:-1,ETH:-1,ALT:-1,GOLD:1,SILVER:0,OIL:-1,COPPER:-2,EURUSD:0,USDJPY:-1,EURJPY:-1,EURAUD:0,AUDJPY:-2,CADJPY:-2,EURCAD:1,AUDCAD:-1,AUDUSD:-1,GBPCAD:0,USDCAD:1,GBPUSD:0,EURGBP:0,USDCHF:-1,NZDJPY:-2,AUDCHF:-1,AUDNZD:0,CHFJPY:-1,EURCHF:-1,EURNZD:0,GBPAUD:0,SPY:-1,QQQ:-1},
+  'FEDFUNDS':{BTC:-2,ETH:-2,ALT:-2,GOLD:-1,SILVER:-1,OIL:0,COPPER:0,EURUSD:-2,USDJPY:2,EURJPY:1,EURAUD:1,AUDJPY:1,CADJPY:1,EURCAD:-1,AUDCAD:-1,AUDUSD:-2,GBPCAD:-1,USDCAD:2,GBPUSD:-1,EURGBP:0,USDCHF:2,NZDJPY:1,AUDCHF:-1,AUDNZD:0,CHFJPY:1,EURCHF:1,EURNZD:-1,GBPAUD:0,SPY:-1,QQQ:-2},
+  'M2SL':{BTC:2,ETH:2,ALT:2,GOLD:2,SILVER:1,OIL:1,COPPER:1,EURUSD:1,USDJPY:-1,EURJPY:0,EURAUD:-1,AUDJPY:1,CADJPY:1,EURCAD:0,AUDCAD:1,AUDUSD:1,GBPCAD:1,USDCAD:-1,GBPUSD:1,EURGBP:0,USDCHF:-1,NZDJPY:1,AUDCHF:1,AUDNZD:0,CHFJPY:0,EURCHF:0,EURNZD:0,GBPAUD:-1,SPY:2,QQQ:2},
+  'GDPC1':{BTC:1,ETH:1,ALT:1,GOLD:-1,SILVER:1,OIL:2,COPPER:2,EURUSD:0,USDJPY:1,EURJPY:1,EURAUD:-1,AUDJPY:2,CADJPY:2,EURCAD:-1,AUDCAD:0,AUDUSD:1,GBPCAD:-1,USDCAD:-1,GBPUSD:1,EURGBP:0,USDCHF:1,NZDJPY:1,AUDCHF:1,AUDNZD:1,CHFJPY:1,EURCHF:1,EURNZD:-1,GBPAUD:-1,SPY:2,QQQ:2},
+  'RECPROUS':{BTC:-2,ETH:-2,ALT:-2,GOLD:2,SILVER:-1,OIL:-2,COPPER:-2,EURUSD:-1,USDJPY:-2,EURJPY:-2,EURAUD:1,AUDJPY:-2,CADJPY:-2,EURCAD:1,AUDCAD:-1,AUDUSD:-1,GBPCAD:-1,USDCAD:1,GBPUSD:-1,EURGBP:1,USDCHF:-1,NZDJPY:-2,AUDCHF:-2,AUDNZD:0,CHFJPY:-1,EURCHF:-1,EURNZD:1,GBPAUD:1,SPY:-2,QQQ:-2},
+  'T5YIE':{BTC:1,ETH:0,ALT:0,GOLD:2,SILVER:1,OIL:1,COPPER:1,EURUSD:0,USDJPY:1,EURJPY:0,EURAUD:0,AUDJPY:0,CADJPY:0,EURCAD:0,AUDCAD:0,AUDUSD:0,GBPCAD:0,USDCAD:0,GBPUSD:0,EURGBP:0,USDCHF:0,NZDJPY:0,AUDCHF:0,AUDNZD:0,CHFJPY:0,EURCHF:0,EURNZD:0,GBPAUD:0,SPY:-1,QQQ:-1},
+  'HG1':{BTC:1,ETH:1,ALT:0,GOLD:-1,SILVER:1,OIL:1,COPPER:2,EURUSD:1,USDJPY:1,EURJPY:1,EURAUD:-2,AUDJPY:2,CADJPY:1,EURCAD:-1,AUDCAD:1,AUDUSD:2,GBPCAD:0,USDCAD:-1,GBPUSD:1,EURGBP:0,USDCHF:0,NZDJPY:1,AUDCHF:2,AUDNZD:1,CHFJPY:1,EURCHF:0,EURNZD:-1,GBPAUD:-2,SPY:1,QQQ:1},
+};
+
+const REASONS={
+  BTC:{TOTAL:'Kapitalisasi total naik → fresh money masuk ke crypto.',DXY:'Dollar kuat → BTC sebagai risk asset tertekan.',VIX:'Fear naik → BTC dijual pertama sebagai high-beta risk asset.',WALCL:'Fed cetak uang → likuiditas banjir → BTC naik kuat.',FEDFUNDS:'Rate naik → cost of capital naik, BTC tidak punya yield → dijual.',M2SL:'M2 naik → uang beredar → BTC naik (lag 6-12 bulan).',RECPROUS:'Resesi risk → semua risk assets dijual, BTC paling parah.'},
+  ETH:{DXY:'Dollar kuat → ETH tertekan.',VIX:'Fear tinggi → ETH dijual, lebih volatile dari BTC.',WALCL:'Likuiditas banjir → ETH naik, seringkali lebih kencang dari BTC.',FEDFUNDS:'Rate naik → ETH lebih tertekan karena dianggap lebih berisiko.'},
+  ALT:{TOTAL:'Alt season → altcoins outperform.',VIX:'Fear tinggi → altcoin paling cepat dijual.',FEDFUNDS:'Rate naik → alts paling tidak disukai (paling berisiko).',WALCL:'Likuiditas banjir → alts bisa naik 3-10x lebih kencang dari BTC.'},
+  GOLD:{DXY:'Gold dihargai USD → dollar kuat = gold turun. Korelasi negatif terkuat.',VIX:'Fear naik → gold naik sebagai safe haven klasik.',US10Y:'Real yield naik → opportunity cost memegang gold naik → gold turun.',WALCL:'QE → inflasi expectations naik → gold naik sebagai hedge.',RECPROUS:'Resesi → investor beli gold sebagai aset aman.',T5YIE:'Breakeven inflasi naik → real yield turun → gold paling diuntungkan.',FEDFUNDS:'Rate naik → USD kuat + real yield naik → double pressure gold.'},
+  SILVER:{DXY:'Silver dihargai USD → dollar kuat → silver turun.',WALCL:'Likuiditas banjir → silver naik, lebih agresif dari gold.'},
+  OIL:{DXY:'Oil dihargai USD → dollar kuat → oil turun.',GDPC1:'GDP naik → permintaan energi global naik → oil naik.',RECPROUS:'Resesi → permintaan oil turun drastis.',VIX:'Risk-off → demand outlook turun → oil turun.'},
+  COPPER:{DXY:'Copper dihargai USD → dollar kuat → copper turun.',GDPC1:'GDP naik → konstruksi & manufaktur naik → copper melonjak.',RECPROUS:'Resesi → permintaan industri collapse → copper crash.'},
+  SPY:{VIX:'Fear naik → equities dijual. VIX dan SPY selalu berlawanan.',WALCL:'QE → likuiditas naik → saham AS naik kuat.',FEDFUNDS:'Rate naik → valuasi (P/E) tertekan → SPY turun.'},
+  QQQ:{DXY:'Dollar kuat → earnings tech tertekan + growth premium turun.',VIX:'Fear naik → tech dijual duluan, QQQ lebih volatile dari SPY.',WALCL:'Likuiditas banjir → QQQ naik kencang, tech = beta tertinggi.',FEDFUNDS:'Rate naik → growth stocks sangat terdampak (DCF jauh ke depan).'},
+};
+function getReason(id,ind,s,dir){
+  if(!s||s===0)return null;
+  const m=REASONS[id];
+  if(m&&m[ind])return dir===1?m[ind]:`${ind} turun → efek kebalikan: ${id} cenderung ${s>0?'naik':'turun'}.`;
+  if(id.length===6){
+    const sc=s,bull=sc>0,st=Math.abs(sc)===2;
+    if(ind==='DXY')return `Dollar ${dir===1?'menguat':'melemah'} → ${id} ${bull?'naik':'turun'}${st?' kuat':''}.`;
+    if(ind==='VIX'&&['AUDJPY','CADJPY','NZDJPY','AUDCHF'].includes(id))return `Fear ${dir===1?'naik':'turun'} → ${id.slice(0,3)} (risk) ${bull?'dibeli':'dijual'}, ${id.slice(3,6)} (safe haven) ${bull?'dijual':'dibeli'}.`;
+    if(ind==='WALCL'||ind==='M2SL')return `Likuiditas ${dir===1?'banjir':'ketat'} → ${id} ${bull?'naik':'turun'}${st?' kuat':''}.`;
+    return `Korelasi historis: ${id} ${bull?'naik':'turun'}${st?' kuat':''} saat ${ind} ${dir===1?'naik':'turun'}.`;
+  }
+  return null;
+}
+
+const INSIGHTS={
+  'TOTAL+1':['TOTAL','Total Crypto Bullish','Mkt cap total naik → fresh money masuk. BTC, ETH, alts semua cenderung naik.'],
+  'TOTAL-1':['TOTAL','Total Crypto Bearish','Mkt cap turun → uang keluar dari crypto. Waspadai breakdown support.'],
+  'DXY+1':['DXY','Dollar Wrecking Ball','DXY naik → hampir semua aset risiko tertekan. "Master switch" pasar global.'],
+  'DXY-1':['DXY','Dollar Melemah — Risk On','DXY turun → komoditas, EM FX, crypto, equities cenderung naik.'],
+  'VIX+1':['VIX','Maximum Fear — Risk Off','VIX naik → jual crypto, saham, commodity. Uang masuk gold, JPY, CHF.'],
+  'VIX-1':['VIX','Fear Turun — Risk On','VIX turun → risk assets kembali dibeli.'],
+  'US02Y+1':['US02Y','2Y Yield Naik — Fed Hawkish','Fed akan lebih agresif → USD menguat, gold & crypto turun.'],
+  'US10Y+1':['US10Y','10Y Yield Naik — Higher for Longer','Growth stocks (QQQ) dan gold paling terdampak. USDJPY naik.'],
+  'US10Y-1':['US10Y','10Y Yield Turun — Kondisi Melonggar','Cost of capital turun → growth stocks dan gold naik.'],
+  'WALCL+1':['WALCL','Fed QE — Likuiditas Banjir','Fed cetak uang → semua risk assets naik. Kondisi paling bullish.'],
+  'WALCL-1':['WALCL','Fed QT — Likuiditas Menyusut','Fed menarik likuiditas → tekanan ke semua risk assets.'],
+  'FEDFUNDS+1':['FEDFUNDS','Fed Rate Naik — Pengetatan','USD spike, crypto tertekan, USDJPY naik. "Don\'t fight the Fed."'],
+  'FEDFUNDS-1':['FEDFUNDS','Fed Rate Turun — Pivot','Cost of capital turun → crypto, gold, equities semua rally.'],
+  'M2SL+1':['M2SL','M2 Naik — Money Supply Bertambah','Lebih banyak uang → BTC dan gold naik (lag 6-12 bulan).'],
+  'RECPROUS+1':['RECPROUS','⚠ Resesi Probability Naik','Alarm terbesar: gold naik, semua risk assets turun, JPY & CHF kuat.'],
+  'T5YIE+1':['T5YIE','Inflasi Expectation Naik','Breakeven naik → real yield turun → gold sangat diuntungkan.'],
+  'HG1+1':['HG1','Copper Naik — Global Growth Bullish','Copper barometer ekonomi dunia. AUD naik tajam, equities naik.'],
+  'HG1-1':['HG1','Copper Turun — Global Growth Lemah','Demand global melemah → risk-off → AUD turun, JPY menguat.'],
+};
+
+const SECTIONS=[
+  {label:'Crypto',icon:'◈',cols:3,assets:[{id:'BTC'},{id:'ETH'},{id:'ALT',sub:'Altcoins'}]},
+  {label:'Commodities',icon:'⬢',cols:4,assets:[{id:'GOLD',sub:'XAU/USD'},{id:'SILVER',sub:'XAG/USD'},{id:'OIL',sub:'WTI Crude'},{id:'COPPER',sub:'HG Futures'}]},
+  {label:'FX Major Pairs',icon:'⇄',cols:4,assets:['EURUSD','USDJPY','GBPUSD','AUDUSD','USDCAD','USDCHF','NZDJPY','USDJPY'].filter((v,i,a)=>a.indexOf(v)===i).concat(['EURJPY','EURAUD','AUDJPY','CADJPY','EURCAD','AUDCAD','GBPCAD','EURGBP','NZDJPY','AUDCHF','AUDNZD','CHFJPY','EURCHF','EURNZD','GBPAUD']).filter((v,i,a)=>a.indexOf(v)===i).map(id=>({id}))},
+  {label:'Equity Index',icon:'▦',cols:2,assets:[{id:'SPY',sub:'S&P 500 ETF'},{id:'QQQ',sub:'Nasdaq 100 ETF'}]},
+];
+SECTIONS[2].assets=[...new Map(SECTIONS[2].assets.map(a=>[a.id,a])).values()];
+
+const ST={group:'fxsent',ind:'DXY',dir:1};
+function getScore(id){const v=(C[ST.ind]||{})[id];return v===undefined?null:v*ST.dir;}
+function pct(s){if(s===null)return null;return{2:84,1:67,0:50,'-1':67,'-2':84}[String(s)];}
+
+function badgeHTML(s){
+  if(s===null)return '<span class="b-na">—</span>';
+  const m={2:['LONG ↑↑','b-s2'],1:['LONG ↑','b-s1'],0:['NEUTRAL','b-n0'],'-1':['SHORT ↓','b-m1'],'-2':['SHORT ↓↓','b-m2']};
+  const[t,c]=m[s]||['NEUTRAL','b-n0'];
+  return `<span class="badge ${c}">${t}</span>`;
+}
+function signalMeter(s){
+  if(s===null){
+    const bars=[1,2,3,4,5].map(()=>'<span class="sig-bar"></span>').join('');
+    return `<div class="sig-row"><div class="sig-meter">${bars}</div><div class="sig-pct">—</div></div>`;
+  }
+  const bull=s>0,mag=Math.abs(s);
+  const lit=mag===2?5:mag===1?3:1;
+  const cls=s===0?'':(bull?'lit-up':'lit-dn');
+  const bars=[1,2,3,4,5].map(i=>`<span class="sig-bar ${i<=lit?cls:''}"></span>`).join('');
+  const p=pct(s);
+  const color=s===0?'var(--ink-dim)':(bull?'var(--signal)':'var(--loss)');
+  return `<div class="sig-row"><div class="sig-meter">${bars}</div><div class="sig-pct" style="color:${color}">${p}%</div></div>`;
+}
+function cardBorder(s){return s===2?' card-strong-up':s===-2?' card-strong-dn':'';}
+
+function renderBoard(){
+  const grp=IND_GROUPS.find(g=>g.id===ST.group)||IND_GROUPS[0];
+  const ind=grp.inds.find(i=>i.id===ST.ind)||grp.inds[0]||{};
+  document.getElementById('grpRow').innerHTML=IND_GROUPS.map(g=>`<button class="pill${ST.group===g.id?' on':''}" onclick="setGroup('${g.id}')">${g.label}</button>`).join('');
+  document.getElementById('indRow').innerHTML=grp.inds.map(i=>`<button class="pill pill-ind${ST.ind===i.id?' on':''}" onclick="setInd('${i.id}')">${i.id}</button>`).join('');
+  const upOn=ST.dir===1,dnOn=ST.dir===-1;
+  document.getElementById('dirRow').innerHTML=`<button class="pill dir-pill-up${upOn?' on':''}" onclick="setDir(1)">▲ ${ST.ind} Naik</button> <button class="pill dir-pill-dn${dnOn?' on':''}" onclick="setDir(-1)">▼ ${ST.ind} Turun</button>`;
+  const key=ST.ind+(ST.dir===1?'+1':'-1');
+  const[ki,kt,kd]=INSIGHTS[key]||[ST.ind,'Signal Active',`Analisis untuk ${ST.ind} ${ST.dir===1?'naik':'turun'}.`];
+  document.getElementById('ib-ind').textContent=ki;
+  document.getElementById('ib-title').textContent=kt;
+  document.getElementById('ib-desc').textContent=kd;
+  document.getElementById('board').innerHTML=SECTIONS.map(sec=>{
+    const cards=sec.assets.map(a=>{
+      const s=getScore(a.id);
+      const r=getReason(a.id,ST.ind,s,ST.dir);
+      return `<div class="card${cardBorder(s)}">
+        <div class="card-row1"><div><div class="c-ticker">${a.id}</div>${a.sub?`<div class="c-sub">${a.sub}</div>`:''}</div>${badgeHTML(s)}</div>
+        ${signalMeter(s)}
+        ${r&&s&&s!==0?`<div class="c-reason">${r}</div>`:''}
+      </div>`;
+    }).join('');
+    return `<div class="sec-wrap"><div class="sec-header"><span class="sec-icon">${sec.icon||''}</span><span class="sec-name">${sec.label}</span><span style="flex:1;height:1px;background:var(--line);margin:0 8px"></span><span class="sec-count">${sec.assets.length}</span></div><div class="asset-grid g${sec.cols}">${cards}</div></div>`;
+  }).join('');
+}
+function setGroup(id){const g=IND_GROUPS.find(x=>x.id===id);ST.group=id;ST.ind=g?g.inds[0].id:ST.ind;ST.dir=1;renderBoard();}
+function setInd(id){ST.ind=id;ST.dir=1;renderBoard();}
+function setDir(d){ST.dir=d;renderBoard();}
+renderBoard();
+
+/* ══════════════════════════════════════════
+   CORRELATION SHOCKS
+══════════════════════════════════════════ */
+const SHOCKS=[
+  {emoji:'🏅',title:'GOLD Naik',sub:'XAU/USD rallies',dir:'up',
+   ctx:'Gold naik biasanya karena: (1) real yield turun, (2) USD melemah, atau (3) risk-off / geopolitical stress. Masing-masing punya ripple effect berbeda tapi pattern umum bisa dipegang.',
+   chain:[{a:'USDJPY',d:'dn',w:'Dollar melemah → JPY menguat → USDJPY turun'},{a:'DXY',d:'dn',w:'Gold & DXY biasanya inverse: dollar lemah = gold kuat'},{a:'BTC',d:'up',w:'Real yield turun → gold & BTC diuntungkan sebagai "hard money"'},{a:'SILVER',d:'up',w:'Silver ikuti gold, tapi multiplier lebih besar'},{a:'US10Y',d:'dn',w:'Real yield turun (penyebab utama gold naik) → 10Y yield turun'},{a:'SPY/QQQ',d:'neutral',w:'Mixed: jika gold naik karena risk-off, equities turun; jika karena USD lemah, equities bisa naik'}]},
+  {emoji:'💵',title:'DXY Naik',sub:'Dollar Strengthens',dir:'up',
+   ctx:'"Dollar Wrecking Ball" — DXY naik menekan hampir semua aset yang dihargai dalam USD. Sinyal risk-off paling broad di pasar global.',
+   chain:[{a:'GOLD',d:'dn',w:'Gold dihargai USD → dollar kuat = gold mahal bagi pembeli non-USD'},{a:'BTC/ETH',d:'dn',w:'Crypto juga dihargai USD + DXY naik = risk-off mood'},{a:'OIL',d:'dn',w:'Oil dihargai USD → lebih mahal bagi pembeli luar AS'},{a:'EURUSD',d:'dn',w:'Pair ini langsung inverse DXY — korelasi -2, paling kuat'},{a:'AUDUSD',d:'dn',w:'AUD = risk currency → DXY naik + risk-off = double pressure'},{a:'USDJPY',d:'up',w:'USD menguat terhadap JPY → USDJPY naik'}]},
+  {emoji:'😱',title:'VIX Naik',sub:'Fear Index Spikes',dir:'up',
+   ctx:'"Fear Mode" — semua investor mode survive. Pattern paling konsisten: risk currencies dijual, safe havens dibeli. Pair yang paling gerak adalah cross antara risk vs safe haven.',
+   chain:[{a:'AUDJPY',d:'dn',w:'AUD (risk) dijual + JPY (safe haven) dibeli = turun paling kuat dari semua pair'},{a:'AUDCHF',d:'dn',w:'Same logic: AUD dijual, CHF dibeli → double whammy'},{a:'GOLD',d:'up',w:'Classic safe haven: saat semua dijual, gold dibeli'},{a:'BTC/ALT',d:'dn',w:'Crypto = risk asset paling high-beta → dijual pertama'},{a:'USDJPY',d:'dn',w:'JPY dibeli kuat sebagai safe haven → USDJPY turun tajam'},{a:'COPPER',d:'dn',w:'Copper = barometer ekonomi → fear naik = demand outlook crash'}]},
+  {emoji:'📈',title:'US10Y Naik',sub:'Treasury Yield Rises',dir:'up',
+   ctx:'"Higher for Longer" — 10Y yield naik artinya inflasi expectations naik atau ekonomi kuat. Dampaknya beda tergantung penyebab tapi ada core patterns.',
+   chain:[{a:'GOLD',d:'dn',w:'Real yield naik → opportunity cost memegang gold naik → gold turun. Korelasi terkuat.'},{a:'QQQ',d:'dn',w:'Growth stocks: future earnings di-discount lebih besar saat rate naik'},{a:'USDJPY',d:'up',w:'Diferensial rate US vs Japan melebar → USDJPY naik kuat'},{a:'BTC',d:'dn',w:'Higher rates = competition for capital → BTC "zero yield" kurang menarik'},{a:'EURUSD',d:'dn',w:'US yield lebih menarik → USD diperkuat → EURUSD turun'},{a:'USDCHF',d:'up',w:'US yield lebih tinggi dari Swiss yield → USD lebih menarik'}]},
+  {emoji:'🏦',title:'Fed Rate Naik',sub:'FOMC Hike',dir:'up',
+   ctx:'"Don\'t Fight the Fed" — sinyal paling langsung dan kuat. Saat Fed hike, semua asset class bergerak serentak dan cepat.',
+   chain:[{a:'BTC/ALT',d:'dn',w:'Crypto: tidak ada yield + high risk premium → semua dijual'},{a:'EURUSD',d:'dn',w:'Rate differential melebar: US rates > ECB → USD dominan'},{a:'USDJPY',d:'up',w:'Japan hampir tidak pernah hike → diferensial melebar → USDJPY naik kuat'},{a:'QQQ',d:'dn',w:'Tech/growth stocks: valuasi future cash flows hancur'},{a:'GOLD',d:'dn',w:'Rate naik → USD kuat + real yield naik → double pressure gold'},{a:'USDCAD',d:'up',w:'Jika BOC tidak ikuti Fed → USDCAD naik'}]},
+  {emoji:'🔩',title:'COPPER Naik',sub:'"Dr. Copper" Rallies',dir:'up',
+   ctx:'"Dr. Copper" punya PhD di economics karena bisa prediksi arah ekonomi global. Copper naik = demand industri real meningkat, bukan hanya sentiment.',
+   chain:[{a:'AUDUSD',d:'up',w:'Australia eksportir copper terbesar → AUD langsung naik saat copper naik'},{a:'AUDJPY',d:'up',w:'AUD naik + JPY melemah (risk-on) → AUDJPY naik kuat'},{a:'EURAUD',d:'dn',w:'AUD outperform → EURAUD turun (denominator AUD menguat)'},{a:'OIL',d:'up',w:'Copper naik = global growth kuat = demand energi naik'},{a:'SPY/QQQ',d:'up',w:'Ekonomi sehat → earnings bagus → equities naik'},{a:'GOLD',d:'dn',w:'Copper naik = risk-on = keluar dari safe haven ke risk assets'}]},
+  {emoji:'🏛️',title:'Fed QE (WALCL Naik)',sub:'Balance Sheet Expansion',dir:'up',
+   ctx:'"Printer Goes Brrr" — kondisi paling bullish untuk semua risk assets. Likuiditas banjir mencari return.',
+   chain:[{a:'BTC',d:'up',w:'BTC paling sensitif terhadap likuiditas global — rally besar biasanya follow QE'},{a:'GOLD',d:'up',w:'QE = inflasi expectations naik = gold naik sebagai hedge'},{a:'AUDJPY',d:'up',w:'Risk-on → carry trades aktif → AUD naik vs JPY'},{a:'AUDCHF',d:'up',w:'AUD naik, CHF (safe haven) melemah saat likuiditas banjir'},{a:'SPY/QQQ',d:'up',w:'Equities rally kuat — QE = bull market equities secara historis'},{a:'USDJPY',d:'dn',w:'USD melemah karena supply USD meningkat → USDJPY turun'}]},
+  {emoji:'⚡',title:'NFP Beat',sub:'Jobs Stronger Than Expected',dir:'up',
+   ctx:'"Hot Jobs = Hot Dollar" — NFP adalah event terbesar di FX setiap bulan. Beat ekspektasi → pasar prediksi Fed hawkish.',
+   chain:[{a:'DXY',d:'up',w:'Ekonomi kuat → Fed hawkish → USD langsung menguat'},{a:'USDJPY',d:'up',w:'USD kuat + Japan tidak hike rate → USDJPY spike'},{a:'GOLD',d:'dn',w:'USD kuat + rate expectations naik → gold tertekan'},{a:'BTC',d:'dn',w:'"Fed tidak akan pivot" → crypto turun'},{a:'AUDUSD',d:'dn',w:'USD menguat → AUD turun terhadap USD'},{a:'SPY',d:'neutral',w:'Mixed: ekonomi kuat = earnings bagus, tapi rate naik = valuasi tertekan'}]},
+  {emoji:'🛢️',title:'OIL Naik',sub:'WTI/Brent Rally',dir:'up',
+   ctx:'"Black Gold Effect" — oil naik punya efek berbeda per negara: eksportir (CAD) untung, importir (JP) rugi.',
+   chain:[{a:'USDCAD',d:'dn',w:'Canada eksportir oil → CAD menguat → USDCAD turun'},{a:'CADJPY',d:'up',w:'CAD (oil) menguat + JPY (importir oil) melemah → CADJPY naik'},{a:'USDJPY',d:'up',w:'Japan importir oil terbesar → trade deficit naik → JPY melemah'},{a:'AUDUSD',d:'up',w:'Australia eksportir energy komoditas → AUD ikut naik'},{a:'CPI',d:'up',w:'Oil naik = tekanan inflasi → Fed terpaksa stay hawkish lebih lama'},{a:'SPY',d:'neutral',w:'Tergantung penyebab: demand-driven = bagus; supply-shock = buruk'}]},
+  {emoji:'🇨🇳',title:'China PMI Lemah',sub:'China Slowdown Signal',dir:'dn',
+   ctx:'"China is the Demand Engine" — China konsumen terbesar hampir semua komoditas. Slowdown China = demand turun = ripple ke seluruh dunia.',
+   chain:[{a:'COPPER',d:'dn',w:'China konsumsi ~50% copper dunia → PMI lemah → copper crash'},{a:'AUDUSD',d:'dn',w:'Australia 30%+ ekspor ke China → AUD langsung turun'},{a:'OIL',d:'dn',w:'China konsumen oil terbesar → demand outlook turun'},{a:'EURJPY',d:'dn',w:'Global risk-off → JPY dibeli sebagai safe haven'},{a:'GOLD',d:'up',w:'Slowdown = resesi risk = safe haven buying'},{a:'IRON',d:'dn',w:'Iron ore hampir 100% demand dari China → crash'}]},
+  {emoji:'🇯🇵',title:'BOJ Hawkish',sub:'Japan Rate Hike Surprise',dir:'up',
+   ctx:'"Yen Nuke" — BOJ unexpectedly hawkish bisa trigger carry trade unwinding global. Efek sangat besar dan cepat karena yen carry trade sangat masif.',
+   chain:[{a:'USDJPY',d:'dn',w:'JPY menguat drastis → USDJPY bisa turun 200-400 pips dalam menit'},{a:'AUDJPY',d:'dn',w:'Carry trade unwinding → pair vs JPY semua crash serentak'},{a:'CADJPY',d:'dn',w:'Sama: semua carry trade vs JPY dijual serentak'},{a:'BTC/ALT',d:'dn',w:'Carry unwind = massive deleveraging = semua risk assets dijual'},{a:'SPY',d:'dn',w:'Global risk-off saat yen carry unwind → equities AS tertekan'},{a:'GOLD',d:'up',w:'Safe haven bid naik saat volatilitas melonjak'}]},
+  {emoji:'📊',title:'CPI Beat',sub:'Inflation Surprise Higher',dir:'up',
+   ctx:'"Sticky Inflation" — inflasi beat = Fed tidak bisa pivot = "higher for longer" semakin mungkin.',
+   chain:[{a:'DXY',d:'up',w:'Inflasi tinggi → Fed hawkish → USD menguat'},{a:'USDJPY',d:'up',w:'US hawkish vs Japan dovish → diferensial melebar'},{a:'GOLD',d:'neutral',w:'Short-term: naik sebagai hedge. Medium-term: turun jika rate naik'},{a:'BTC',d:'dn',w:'No pivot expected → BTC tertekan'},{a:'SPY/QQQ',d:'dn',w:'Inflasi sticky → P/E compression → growth stocks turun'},{a:'EURUSD',d:'dn',w:'USD kuat → EUR tertekan'}]},
+];
+
+function renderShocks(){
+  const dirIcon={up:'↑',dn:'↓',neutral:'↔'};
+  const dirCls={up:'up',dn:'dn',neutral:'neutral'};
+  document.getElementById('shock-grid').innerHTML=SHOCKS.map(s=>`
+    <div class="shock-card">
+      <div class="shock-card-head">
+        <div class="shock-head-left">
+          <div class="shock-icon">${s.emoji}</div>
+          <div>
+            <div class="shock-trigger-name">${s.title}</div>
+            <div class="shock-trigger-sub">${s.sub}</div>
+          </div>
+        </div>
+        <div class="shock-tag ${s.dir==='dn'?'shock-tag-dn':'shock-tag-up'}">${s.dir==='dn'?'TURUN ↓':'NAIK ↑'}</div>
+      </div>
+      <div class="shock-body">
+        <div class="shock-context">${s.ctx}</div>
+        <div class="shock-chain">
+          ${s.chain.map(r=>`<div class="shock-row">
+            <div class="shock-asset-id">${r.a}</div>
+            <div class="shock-dir-icon ${dirCls[r.d]||'neutral'}">${dirIcon[r.d]||'↔'}</div>
+            <div class="shock-why">${r.w}</div>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+renderShocks();
+
+/* ══════════════════════════════════════════
+   ECONOMIC CALENDAR
+══════════════════════════════════════════ */
+const FLAGS={US:'🇺🇸',EU:'🇪🇺',UK:'🇬🇧',JP:'🇯🇵',AU:'🇦🇺',CA:'🇨🇦',CH:'🇨🇭',CN:'🇨🇳'};
+const COUNTRY_PAIR={US:'EUR/USD · USD/JPY',EU:'EUR/USD',UK:'GBP/USD',JP:'USD/JPY',AU:'AUD/USD',CA:'USD/CAD',CH:'USD/CHF',CN:'AUD/USD'};
+const CATS={rate:'INT.RATE',infl:'INFLATION',gdp:'GDP',labor:'LABOUR',biz:'BIZ.CONF',energy:'ENERGY',holiday:'HOLIDAY',earnings:'EARNINGS'};
+const CAT_CP={rate:'cp-rate',infl:'cp-infl',gdp:'cp-gdp',labor:'cp-labor',biz:'cp-biz',energy:'cp-energy',holiday:'cp-holiday',earnings:'cp-earnings'};
+
+const CALENDAR=[
+  {day:1,country:'US',name:'ISM Manufacturing PMI',desc:'Survei pabrik AS — leading indicator GDP. Above 50 = ekspansi.',time:'14:00',impact:'high',cat:'biz',signal:'Beat → USD & equities positif. Below 50 = kontraksi, risk-off.'},
+  {day:1,country:'CN',name:'Caixin Manufacturing PMI',desc:'Aktivitas pabrik China — proxy demand komoditas global.',time:'01:45',impact:'high',cat:'biz',signal:'Beat → copper & AUD naik. Miss → keduanya anjlok.'},
+  {day:1,country:'EU',name:'ECB Bank Lending Survey',desc:'Kondisi kredit perbankan Eropa — proxy growth momentum.',time:'09:00',impact:'med',cat:'biz',signal:'Tight lending = risk-off EUR, growth melambat.'},
+  {day:1,country:'UK',name:'UK Manufacturing PMI',desc:'Kondisi industri Inggris.',time:'09:30',impact:'med',cat:'biz',signal:'Beat → GBP naik moderat.'},
+  {day:2,country:'AU',name:'RBA Rate Decision',desc:'Reserve Bank Australia putuskan suku bunga. Langsung gerakkan AUD.',time:'03:30',impact:'high',cat:'rate',signal:'Hike / hawkish → AUD naik tajam. Cut / dovish → AUD crash.'},
+  {day:2,country:'US',name:'JOLTS Job Openings',desc:'Jumlah lowongan terbuka — leading indicator NFP.',time:'14:00',impact:'high',cat:'labor',signal:'Beat → USD naik, gold turun (Fed hawkish). Miss → sebaliknya.'},
+  {day:2,country:'EU',name:'ZEW Economic Expectations',desc:'Survei sentimen investor Jerman — paling penting di Eropa.',time:'10:00',impact:'high',cat:'biz',signal:'Beat → EUR naik, EURUSD naik. Miss → EUR turun.'},
+  {day:2,country:'US',name:'CB Consumer Confidence',desc:'Kepercayaan konsumen AS — 70% GDP adalah consumer spending.',time:'14:00',impact:'high',cat:'biz',signal:'Beat → spending naik → USD & equities naik.'},
+  {day:3,country:'US',name:'Core CPI MoM',desc:'Inflasi inti AS bulan ke bulan — paling diawasi Fed dan market.',time:'12:30',impact:'high',cat:'infl',signal:'Beat → Fed hawkish → USD naik, gold mixed, BTC turun. Miss → pivot hope naik.'},
+  {day:3,country:'US',name:'ADP Nonfarm Employment',desc:'Survey gaji swasta AS — preview mini sebelum NFP Jumat.',time:'12:15',impact:'high',cat:'labor',signal:'Beat → market prediksi NFP bagus → USD naik sementara.'},
+  {day:3,country:'US',name:'FOMC Meeting Minutes',desc:'Detail diskusi rapat Fed — ungkap hawkish/dovish tone.',time:'18:00',impact:'high',cat:'rate',signal:'Hawkish → USD naik, gold & crypto turun. Dovish → sebaliknya.'},
+  {day:3,country:'US',name:'EIA Crude Oil Inventories',desc:'Stok minyak mentah AS — event terpenting trader oil.',time:'14:30',impact:'high',cat:'energy',signal:'Build (stok naik) → oil turun. Draw (stok turun) → oil naik.'},
+  {day:3,country:'CN',name:'Caixin Services PMI',desc:'Aktivitas sektor jasa China.',time:'01:45',impact:'med',cat:'biz',signal:'Beat → risk-on global, AUD naik.'},
+  {day:4,country:'EU',name:'ECB Rate Decision',desc:'Bank Sentral Eropa putuskan suku bunga.',time:'13:15',impact:'high',cat:'rate',signal:'Hike / hawkish → EUR naik. Cut / dovish → EUR crash, EURUSD bisa turun 100+ pips.'},
+  {day:4,country:'US',name:'Initial Jobless Claims',desc:'Klaim pengangguran mingguan — snapshot real-time labor market.',time:'12:30',impact:'high',cat:'labor',signal:'Claims naik (banyak PHK) → ekonomi lemah → gold naik, USD turun.'},
+  {day:4,country:'UK',name:'BOE Rate Decision',desc:'Bank Sentral Inggris putuskan suku bunga.',time:'12:00',impact:'high',cat:'rate',signal:'Hike → GBP naik kuat. Cut → GBP sell-off.'},
+  {day:4,country:'CH',name:'SNB Rate Decision',desc:'Swiss National Bank — CHF sangat volatile.',time:'08:30',impact:'high',cat:'rate',signal:'Hike / hawkish → CHF menguat, USDCHF turun. Cut → CHF sell-off.'},
+  {day:4,country:'US',name:'PPI Final Demand MoM',desc:'Inflasi di level produsen — leading indicator CPI.',time:'12:30',impact:'med',cat:'infl',signal:'Beat → inflasi akan datang → hawkish expectations naik.'},
+  {day:5,country:'US',name:'Nonfarm Payrolls (NFP)',desc:'★ EVENT TERBESAR: Jumlah pekerjaan baru non-pertanian AS. Gerakkan semua aset sekaligus.',time:'12:30',impact:'high',cat:'labor',signal:'Beat → USD naik kuat, USDJPY naik, gold turun, EURUSD turun. Miss → semua terbalik. SANGAT VOLATILE.',nfp:true},
+  {day:5,country:'US',name:'Unemployment Rate',desc:'Tingkat pengangguran AS — dirilis bersamaan NFP.',time:'12:30',impact:'high',cat:'labor',signal:'Rate turun → Fed hawkish → USD naik. Rate naik → sebaliknya.'},
+  {day:5,country:'US',name:'Average Hourly Earnings MoM',desc:'Pertumbuhan upah — leading indicator inflasi konsumen.',time:'12:30',impact:'high',cat:'infl',signal:'Beat → wage inflation → Fed hawkish lebih lama → USD naik, gold turun.'},
+  {day:5,country:'CA',name:'Canada Employment Change',desc:'Jumlah pekerjaan baru di Canada.',time:'12:30',impact:'high',cat:'labor',signal:'Beat → CAD naik, USDCAD turun. Miss → CAD dijual.'},
+  {day:5,country:'US',name:'UoM Consumer Sentiment',desc:'Kepercayaan konsumen versi University of Michigan.',time:'14:00',impact:'med',cat:'biz',signal:'Beat → spending kuat → USD & equities positif.'},
+  {day:'monthly',country:'US',name:'FOMC Rate Decision',desc:'★ PALING KRITIS: Fed putuskan suku bunga. 8x per tahun. Bisa gerakkan semua aset 1-3%.',time:'18:00',impact:'high',cat:'rate',signal:'Hike surprise → USD spike, crypto & gold crash. Cut surprise → massive risk-on rally. Dot plot & press conference sama pentingnya.'},
+  {day:'monthly',country:'US',name:'Core PCE Price Index MoM',desc:'★ Inflasi favorit Fed: Personal Consumption Expenditures (inti).',time:'12:30',impact:'high',cat:'infl',signal:'Beat → Fed tidak bisa pivot → hawkish longer → USD naik, BTC & gold turun.'},
+  {day:'monthly',country:'US',name:'ISM Services PMI',desc:'70% GDP AS adalah sektor jasa — ini paling representatif.',time:'14:00',impact:'high',cat:'biz',signal:'Above 52 + inflasi subindex tinggi = very hawkish → USD naik kuat.'},
+  {day:'monthly',country:'US',name:'Retail Sales MoM',desc:'Penjualan ritel AS — 40% GDP adalah consumer spending.',time:'12:30',impact:'high',cat:'gdp',signal:'Beat → GDP growth kuat → USD naik, equities naik.'},
+  {day:'monthly',country:'US',name:'GDP Advance Estimate QoQ',desc:'Estimasi awal GDP kuartalan — bisa revisi besar.',time:'12:30',impact:'high',cat:'gdp',signal:'Beat → ekonomi kuat → USD naik, risk-on. Miss → resesi fear → gold & JPY naik.'},
+  {day:'monthly',country:'EU',name:'Eurozone CPI Flash YoY',desc:'Estimasi cepat inflasi Eropa — ECB sangat memperhatikan ini.',time:'09:00',impact:'high',cat:'infl',signal:'Beat → ECB hawkish → EUR naik. Miss → EUR turun.'},
+  {day:'monthly',country:'UK',name:'UK CPI YoY',desc:'Tingkat inflasi Inggris — BOE decision driver.',time:'07:00',impact:'high',cat:'infl',signal:'Beat → BOE harus naikkan rate → GBP naik. Miss → GBP turun.'},
+  {day:'monthly',country:'JP',name:'BOJ Rate Decision',desc:'Bank Sentral Jepang — sedang berubah dari ultra-dovish. Setiap kejutan sangat volatile.',time:'03:00',impact:'high',cat:'rate',signal:'Hawkish surprise (hike/YCC tweak) → JPY menguat TAJAM, USDJPY bisa turun 200-400 pips.'},
+  {day:'monthly',country:'AU',name:'Australia CPI QoQ',desc:'Inflasi Australia — RBA decision driver.',time:'01:30',impact:'high',cat:'infl',signal:'Beat → RBA hawkish → AUD naik. Miss → AUD turun.'},
+  {day:'monthly',country:'CA',name:'BOC Rate Decision',desc:'Bank Sentral Canada.',time:'14:00',impact:'high',cat:'rate',signal:'Hike → CAD naik, USDCAD turun. Cut → CAD sell-off.'},
+  {day:'monthly',country:'CN',name:'China NBS Manufacturing PMI',desc:'PMI resmi China — indikator ekonomi China terluas.',time:'01:30',impact:'high',cat:'biz',signal:'Above 50 = ekspansi → AUD & copper naik. Below 50 = kontraksi.'},
+  {day:'monthly',country:'CN',name:'China Industrial Production YoY',desc:'Output industri China — proxy demand komoditas.',time:'02:00',impact:'high',cat:'gdp',signal:'Beat → copper, AUD naik. Miss → commodity pressure.'},
+  {day:'monthly',country:'US',name:'EIA Natural Gas Storage',desc:'Stok gas alam AS — volatile untuk natural gas & energy stocks.',time:'14:30',impact:'med',cat:'energy',signal:'Draw (stok turun) → gas naik. Build → gas turun.'},
+  {day:'monthly',country:'US',name:'Earnings Season (S&P 500)',desc:'Laporan laba Q1 Apr, Q2 Jul, Q3 Okt, Q4 Jan. Guidance > actual numbers.',time:'varied',impact:'high',cat:'earnings',signal:'Beat → saham naik, bisa drag index. Miss → sell-off. Forward guidance lebih penting.'},
+  {day:'special',country:'US',name:'Fed Chair Speech (Powell)',desc:'★ SANGAT VOLATILE: Pernyataan Fed Chair bisa gerakkan pasar lebih besar dari data apapun.',time:'varies',impact:'high',cat:'rate',signal:'Hawkish tone → USD spike, semua risk assets turun. Dovish → risk-on rally besar.'},
+  {day:'special',country:'US',name:'US Debt Ceiling / Gov Shutdown',desc:'Negosiasi batas utang AS — tail risk jika tidak terselesaikan.',time:'varies',impact:'high',cat:'gdp',signal:'Risk of default → USD bisa turun paradoxically, gold & JPY naik, equities sell-off.'},
+  {day:'special',country:'EU',name:'ECB President Speech',desc:'Pernyataan Presiden ECB bisa ubah EUR outlook dalam satu kalimat.',time:'varies',impact:'med',cat:'rate',signal:'Hawkish → EUR naik. Dovish → EUR turun.'},
+  {day:'special',country:'US',name:'FOMC Press Conference',desc:'Konferensi pers pasca-FOMC — seringkali lebih volatile dari keputusan rate itu sendiri.',time:'18:30',impact:'high',cat:'rate',signal:'Tone hawkish atau dovish dari jawaban Q&A bisa gerakkan pasar 0.5-1%.'},
+];
+
+let impFilter='all', catFilter='all';
+
+(function(){
+  const cats=[{k:'all',l:'All Categories'},{k:'rate',l:'Int. Rate'},{k:'infl',l:'Inflation'},{k:'gdp',l:'GDP'},{k:'labor',l:'Labour'},{k:'biz',l:'Biz Conf'},{k:'energy',l:'Energy'},{k:'earnings',l:'Earnings'}];
+  const onClass={rate:'on-rate',infl:'on-infl',gdp:'on-gdp',labor:'on-labor',biz:'on-biz',energy:'on-energy',earnings:'on-earnings'};
+  document.getElementById('catFiltersRow').innerHTML=cats.map(c=>`<button class="cat-f-btn${c.k==='all'?' on-biz':''}" id="catf-${c.k}" onclick="setCat('${c.k}',this,'${onClass[c.k]||'on-biz'}')">${c.l}</button>`).join('');
+  document.getElementById('catf-all').classList.add('on-biz');
+})();
+
+function setImpact(f,btn){
+  impFilter=f;
+  document.querySelectorAll('.cal-f-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  renderCalendar();
+}
+function setCat(k,btn,onCls){
+  catFilter=k;
+  document.querySelectorAll('.cat-f-btn').forEach(b=>{
+    ['on-rate','on-infl','on-gdp','on-labor','on-biz','on-energy','on-earnings'].forEach(c=>b.classList.remove(c));
+  });
+  btn.classList.add(onCls);
+  renderCalendar();
+}
+
+function renderCalendar(){
+  const jsDay=new Date().getDay();
+  const todayNum=jsDay===0?7:jsDay;
+  const dayNames={1:'Monday',2:'Tuesday',3:'Wednesday',4:'Thursday',5:'Friday','monthly':'Monthly Recurring','special':'Special / Event-Driven'};
+  const dayOrder=[1,2,3,4,5,'monthly','special'];
+
+  let html='';
+  for(const dk of dayOrder){
+    let evts=CALENDAR.filter(e=>e.day===dk);
+    if(impFilter==='high') evts=evts.filter(e=>e.impact==='high');
+    else if(impFilter==='today') evts=evts.filter(e=>e.day===todayNum);
+    if(catFilter!=='all') evts=evts.filter(e=>e.cat===catFilter);
+    if(evts.length===0) continue;
+
+    const isToday=dk===todayNum;
+    html+=`<tr class="day-header"><td colspan="6"><div class="day-header-text">${isToday?'▶ ':''} ${dayNames[dk]||dk}${isToday?'<span class="day-today-badge">TODAY</span>':''}</div></td></tr>`;
+
+    for(const e of evts){
+      const impDot=e.impact==='high'?'imp-dot-high':e.impact==='med'?'imp-dot-med':'imp-dot-low';
+      const impTxt=e.impact==='high'?'imp-high-txt':e.impact==='med'?'imp-med-txt':'imp-low-txt';
+      const impLbl=e.impact==='high'?'HIGH':e.impact==='med'?'MED':'LOW';
+      const catPill=CAT_CP[e.cat]||'cp-biz';
+      const catLbl=CATS[e.cat]||e.cat.toUpperCase();
+      const rowCls=(isToday?'row-today ':'')+((e.nfp)?'row-nfp':'');
+      const pairTxt=COUNTRY_PAIR[e.country]?`(${COUNTRY_PAIR[e.country]})`:'';
+      html+=`<tr class="${rowCls}">
+        <td><div class="tc-time">${e.time}</div></td>
+        <td><div class="tc-flag">${FLAGS[e.country]||''}</div><div class="tc-country">${e.country}</div><div class="tc-pair">${pairTxt}</div></td>
+        <td><div class="evt-name-main">${e.name}</div><div class="evt-name-desc">${e.desc}</div></td>
+        <td><span class="cat-pill ${catPill}">${catLbl}</span></td>
+        <td><div class="impact-cell"><div class="imp-dot ${impDot}"></div><span class="imp-label ${impTxt}">${impLbl}</span></div></td>
+        <td><div class="tc-signal">${e.signal}</div></td>
+      </tr>`;
+    }
+  }
+  if(!html) html=`<tr><td colspan="6" style="padding:24px;text-align:center;color:var(--ink-faint);font-size:11px">No events match current filter.</td></tr>`;
+  document.getElementById('cal-tbody').innerHTML=html;
+}
+renderCalendar();
+
+/* ══════════════════════════════════════════════════════════════
+   REMINDER PANEL — dataset event terverifikasi manual
+   ------------------------------------------------------------
+   INI BUKAN LIVE SCRAPING. Tanggal rate-decision & rilis data
+   di bawah ini di-cross-check satu per satu ke situs resmi
+   masing-masing bank sentral / lembaga statistik:
+     FOMC → federalreserve.gov/monetarypolicy/fomccalendars.htm
+     ECB  → ecb.europa.eu/press/calendars/mgcgc
+     BOE  → bankofengland.co.uk/monetary-policy/upcoming-mpc-dates
+     SNB  → snb.ch/en/the-snb/mandates-goals/monetary-policy/decisions
+     BOJ  → boj.or.jp (jadwal resmi 2026)
+     RBA  → rba.gov.au/schedules-events/board-meeting-schedules.html
+     BOC  → bankofcanada.ca (siaran pers jadwal 2026)
+     NFP/CPI/PPI/Core PCE/Retail Sales → BLS & BEA release schedule CY2026
+   Terakhir diverifikasi: 18 Jul 2026. Bank sentral biasanya umumkan
+   jadwal tahun berikutnya sekitar Agu–Des tahun sebelumnya — refresh
+   array di bawah saat itu tiba (2027 dst).
+   Jobless Claims (tiap Kamis) & Options Expiry (Jumat terakhir tiap
+   bulan) dihitung otomatis lewat rumus tanggal, jadi tidak pernah basi.
+══════════════════════════════════════════════════════════════ */
+const EV_FOMC = [
+  {date:'2026-01-28',time:'19:00',name:'FOMC Rate Decision',flag:'🇺🇸'},
+  {date:'2026-03-18',time:'18:00',name:'FOMC Rate Decision',flag:'🇺🇸',sep:true},
+  {date:'2026-04-29',time:'18:00',name:'FOMC Rate Decision',flag:'🇺🇸'},
+  {date:'2026-06-17',time:'18:00',name:'FOMC Rate Decision',flag:'🇺🇸',sep:true},
+  {date:'2026-07-29',time:'18:00',name:'FOMC Rate Decision',flag:'🇺🇸'},
+  {date:'2026-09-16',time:'18:00',name:'FOMC Rate Decision',flag:'🇺🇸',sep:true},
+  {date:'2026-10-28',time:'18:00',name:'FOMC Rate Decision',flag:'🇺🇸'},
+  {date:'2026-12-09',time:'19:00',name:'FOMC Rate Decision',flag:'🇺🇸',sep:true},
+  {date:'2027-01-27',time:'19:00',name:'FOMC Rate Decision',flag:'🇺🇸'},
+  {date:'2027-03-17',time:'18:00',name:'FOMC Rate Decision',flag:'🇺🇸',sep:true},
+];
+const EV_ECB = [
+  {date:'2026-01-25',time:'13:15',name:'ECB Rate Decision',flag:'🇪🇺'},
+  {date:'2026-03-19',time:'13:15',name:'ECB Rate Decision',flag:'🇪🇺'},
+  {date:'2026-04-30',time:'12:15',name:'ECB Rate Decision',flag:'🇪🇺'},
+  {date:'2026-06-11',time:'12:15',name:'ECB Rate Decision',flag:'🇪🇺'},
+  {date:'2026-07-23',time:'12:15',name:'ECB Rate Decision',flag:'🇪🇺'},
+  {date:'2026-09-10',time:'12:15',name:'ECB Rate Decision',flag:'🇪🇺'},
+  {date:'2026-10-29',time:'13:15',name:'ECB Rate Decision',flag:'🇪🇺'},
+  {date:'2026-12-17',time:'13:15',name:'ECB Rate Decision',flag:'🇪🇺'},
+];
+const EV_BOE = [
+  {date:'2026-02-05',time:'12:00',name:'BOE Rate Decision',flag:'🇬🇧'},
+  {date:'2026-03-19',time:'12:00',name:'BOE Rate Decision',flag:'🇬🇧'},
+  {date:'2026-04-30',time:'11:00',name:'BOE Rate Decision',flag:'🇬🇧'},
+  {date:'2026-06-18',time:'11:00',name:'BOE Rate Decision',flag:'🇬🇧'},
+  {date:'2026-07-30',time:'11:00',name:'BOE Rate Decision',flag:'🇬🇧'},
+  {date:'2026-09-17',time:'11:00',name:'BOE Rate Decision',flag:'🇬🇧'},
+  {date:'2026-11-05',time:'12:00',name:'BOE Rate Decision',flag:'🇬🇧'},
+  {date:'2026-12-17',time:'12:00',name:'BOE Rate Decision',flag:'🇬🇧'},
+];
+const EV_SNB = [
+  {date:'2026-03-19',time:'08:30',name:'SNB Rate Decision',flag:'🇨🇭'},
+  {date:'2026-06-18',time:'07:30',name:'SNB Rate Decision',flag:'🇨🇭'},
+  {date:'2026-09-24',time:'07:30',name:'SNB Rate Decision',flag:'🇨🇭'},
+  {date:'2026-12-10',time:'08:30',name:'SNB Rate Decision',flag:'🇨🇭'},
+];
+const EV_BOJ = [
+  {date:'2026-01-23',time:'03:00',name:'BOJ Rate Decision',flag:'🇯🇵'},
+  {date:'2026-03-19',time:'03:00',name:'BOJ Rate Decision',flag:'🇯🇵'},
+  {date:'2026-04-28',time:'03:00',name:'BOJ Rate Decision',flag:'🇯🇵'},
+  {date:'2026-06-16',time:'03:00',name:'BOJ Rate Decision',flag:'🇯🇵'},
+  {date:'2026-07-31',time:'03:00',name:'BOJ Rate Decision',flag:'🇯🇵'},
+  {date:'2026-09-18',time:'03:00',name:'BOJ Rate Decision',flag:'🇯🇵'},
+  {date:'2026-10-30',time:'03:00',name:'BOJ Rate Decision',flag:'🇯🇵'},
+  {date:'2026-12-18',time:'03:00',name:'BOJ Rate Decision',flag:'🇯🇵'},
+];
+const EV_RBA = [
+  {date:'2026-02-03',time:'03:30',name:'RBA Rate Decision',flag:'🇦🇺'},
+  {date:'2026-03-17',time:'03:30',name:'RBA Rate Decision',flag:'🇦🇺'},
+  {date:'2026-05-05',time:'04:30',name:'RBA Rate Decision',flag:'🇦🇺'},
+  {date:'2026-06-16',time:'04:30',name:'RBA Rate Decision',flag:'🇦🇺'},
+  {date:'2026-08-11',time:'04:30',name:'RBA Rate Decision',flag:'🇦🇺'},
+  {date:'2026-09-29',time:'04:30',name:'RBA Rate Decision',flag:'🇦🇺'},
+  {date:'2026-11-03',time:'03:30',name:'RBA Rate Decision',flag:'🇦🇺'},
+  {date:'2026-12-08',time:'03:30',name:'RBA Rate Decision',flag:'🇦🇺'},
+];
+const EV_BOC = [
+  {date:'2026-01-28',time:'14:45',name:'BOC Rate Decision',flag:'🇨🇦'},
+  {date:'2026-03-18',time:'13:45',name:'BOC Rate Decision',flag:'🇨🇦'},
+  {date:'2026-04-29',time:'13:45',name:'BOC Rate Decision',flag:'🇨🇦'},
+  {date:'2026-06-10',time:'13:45',name:'BOC Rate Decision',flag:'🇨🇦'},
+  {date:'2026-07-15',time:'13:45',name:'BOC Rate Decision',flag:'🇨🇦'},
+  {date:'2026-09-02',time:'13:45',name:'BOC Rate Decision',flag:'🇨🇦'},
+  {date:'2026-10-28',time:'13:45',name:'BOC Rate Decision',flag:'🇨🇦'},
+  {date:'2026-12-09',time:'14:45',name:'BOC Rate Decision',flag:'🇨🇦'},
+];
+const EV_NFP = [
+  {date:'2026-01-09',time:'13:30',name:'Nonfarm Payrolls (NFP)',flag:'🇺🇸'},
+  {date:'2026-02-06',time:'13:30',name:'Nonfarm Payrolls (NFP)',flag:'🇺🇸'},
+  {date:'2026-03-06',time:'13:30',name:'Nonfarm Payrolls (NFP)',flag:'🇺🇸'},
+  {date:'2026-04-03',time:'12:30',name:'Nonfarm Payrolls (NFP)',flag:'🇺🇸'},
+  {date:'2026-05-08',time:'12:30',name:'Nonfarm Payrolls (NFP)',flag:'🇺🇸'},
+  {date:'2026-06-05',time:'12:30',name:'Nonfarm Payrolls (NFP)',flag:'🇺🇸'},
+  {date:'2026-07-02',time:'12:30',name:'Nonfarm Payrolls (NFP)',flag:'🇺🇸'},
+  {date:'2026-08-07',time:'12:30',name:'Nonfarm Payrolls (NFP)',flag:'🇺🇸'},
+  {date:'2026-09-04',time:'12:30',name:'Nonfarm Payrolls (NFP)',flag:'🇺🇸'},
+  {date:'2026-10-02',time:'12:30',name:'Nonfarm Payrolls (NFP)',flag:'🇺🇸'},
+  {date:'2026-11-06',time:'13:30',name:'Nonfarm Payrolls (NFP)',flag:'🇺🇸'},
+  {date:'2026-12-04',time:'13:30',name:'Nonfarm Payrolls (NFP)',flag:'🇺🇸'},
+];
+const EV_CPI = [
+  {date:'2026-01-13',time:'13:30',name:'US CPI (Inflation)',flag:'🇺🇸'},
+  {date:'2026-02-11',time:'13:30',name:'US CPI (Inflation)',flag:'🇺🇸'},
+  {date:'2026-03-11',time:'12:30',name:'US CPI (Inflation)',flag:'🇺🇸'},
+  {date:'2026-04-10',time:'12:30',name:'US CPI (Inflation)',flag:'🇺🇸'},
+  {date:'2026-05-12',time:'12:30',name:'US CPI (Inflation)',flag:'🇺🇸'},
+  {date:'2026-06-10',time:'12:30',name:'US CPI (Inflation)',flag:'🇺🇸'},
+  {date:'2026-07-14',time:'12:30',name:'US CPI (Inflation)',flag:'🇺🇸'},
+  {date:'2026-08-12',time:'12:30',name:'US CPI (Inflation)',flag:'🇺🇸'},
+  {date:'2026-09-11',time:'12:30',name:'US CPI (Inflation)',flag:'🇺🇸'},
+  {date:'2026-10-14',time:'12:30',name:'US CPI (Inflation)',flag:'🇺🇸'},
+  {date:'2026-11-10',time:'13:30',name:'US CPI (Inflation)',flag:'🇺🇸'},
+  {date:'2026-12-10',time:'13:30',name:'US CPI (Inflation)',flag:'🇺🇸'},
+];
+const EV_PPI = [
+  {date:'2026-01-14',time:'13:30',name:'US PPI (Producer Prices)',flag:'🇺🇸'},
+  {date:'2026-02-12',time:'13:30',name:'US PPI (Producer Prices)',flag:'🇺🇸'},
+  {date:'2026-03-12',time:'12:30',name:'US PPI (Producer Prices)',flag:'🇺🇸'},
+  {date:'2026-04-14',time:'12:30',name:'US PPI (Producer Prices)',flag:'🇺🇸'},
+  {date:'2026-05-13',time:'12:30',name:'US PPI (Producer Prices)',flag:'🇺🇸'},
+  {date:'2026-06-11',time:'12:30',name:'US PPI (Producer Prices)',flag:'🇺🇸'},
+  {date:'2026-07-15',time:'12:30',name:'US PPI (Producer Prices)',flag:'🇺🇸'},
+  {date:'2026-08-13',time:'12:30',name:'US PPI (Producer Prices)',flag:'🇺🇸'},
+  {date:'2026-09-10',time:'12:30',name:'US PPI (Producer Prices)',flag:'🇺🇸'},
+  {date:'2026-10-15',time:'12:30',name:'US PPI (Producer Prices)',flag:'🇺🇸'},
+  {date:'2026-11-13',time:'13:30',name:'US PPI (Producer Prices)',flag:'🇺🇸'},
+  {date:'2026-12-15',time:'13:30',name:'US PPI (Producer Prices)',flag:'🇺🇸'},
+];
+const EV_PCE = [
+  {date:'2026-01-29',time:'13:30',name:'US Core PCE (Fed favorite)',flag:'🇺🇸'},
+  {date:'2026-02-26',time:'13:30',name:'US Core PCE (Fed favorite)',flag:'🇺🇸'},
+  {date:'2026-03-27',time:'12:30',name:'US Core PCE (Fed favorite)',flag:'🇺🇸'},
+  {date:'2026-04-30',time:'12:30',name:'US Core PCE (Fed favorite)',flag:'🇺🇸'},
+  {date:'2026-05-28',time:'12:30',name:'US Core PCE (Fed favorite)',flag:'🇺🇸'},
+  {date:'2026-06-25',time:'12:30',name:'US Core PCE (Fed favorite)',flag:'🇺🇸'},
+  {date:'2026-07-30',time:'12:30',name:'US Core PCE (Fed favorite)',flag:'🇺🇸'},
+  {date:'2026-08-26',time:'12:30',name:'US Core PCE (Fed favorite)',flag:'🇺🇸'},
+  {date:'2026-09-30',time:'12:30',name:'US Core PCE (Fed favorite)',flag:'🇺🇸'},
+  {date:'2026-10-29',time:'12:30',name:'US Core PCE (Fed favorite)',flag:'🇺🇸'},
+  {date:'2026-11-25',time:'13:30',name:'US Core PCE (Fed favorite)',flag:'🇺🇸'},
+  {date:'2026-12-23',time:'13:30',name:'US Core PCE (Fed favorite)',flag:'🇺🇸'},
+];
+const EV_RETAIL = [
+  {date:'2026-01-15',time:'13:30',name:'US Retail Sales',flag:'🇺🇸'},
+  {date:'2026-02-17',time:'13:30',name:'US Retail Sales',flag:'🇺🇸'},
+  {date:'2026-03-16',time:'12:30',name:'US Retail Sales',flag:'🇺🇸'},
+  {date:'2026-04-16',time:'12:30',name:'US Retail Sales',flag:'🇺🇸'},
+  {date:'2026-05-14',time:'12:30',name:'US Retail Sales',flag:'🇺🇸'},
+  {date:'2026-06-17',time:'12:30',name:'US Retail Sales',flag:'🇺🇸'},
+  {date:'2026-07-16',time:'12:30',name:'US Retail Sales',flag:'🇺🇸'},
+  {date:'2026-08-14',time:'12:30',name:'US Retail Sales',flag:'🇺🇸'},
+  {date:'2026-09-16',time:'12:30',name:'US Retail Sales',flag:'🇺🇸'},
+  {date:'2026-10-15',time:'12:30',name:'US Retail Sales',flag:'🇺🇸'},
+  {date:'2026-11-17',time:'13:30',name:'US Retail Sales',flag:'🇺🇸'},
+  {date:'2026-12-16',time:'13:30',name:'US Retail Sales',flag:'🇺🇸'},
+];
+const ALL_SCHEDULED = [].concat(EV_FOMC,EV_ECB,EV_BOE,EV_SNB,EV_BOJ,EV_RBA,EV_BOC,EV_NFP,EV_CPI,EV_PPI,EV_PCE,EV_RETAIL);
+
+const REM_PRIORITY = ['Initial Jobless Claims','Nonfarm Payrolls (NFP)','US CPI (Inflation)',
+  'FOMC Rate Decision','ECB Rate Decision','BOE Rate Decision','SNB Rate Decision',
+  'BOJ Rate Decision','RBA Rate Decision','BOC Rate Decision','US PPI (Producer Prices)',
+  'US Core PCE (Fed favorite)','US Retail Sales','Options Expiry (Bulanan)'];
+
+function remDateOnly(d){ return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); }
+function remDaysBetween(a,b){ return Math.round((remDateOnly(b)-remDateOnly(a))/86400000); }
+
+function nextJoblessClaims(fromUTCMidnight){
+  const d = new Date(fromUTCMidnight);
+  const diff = (4 - d.getUTCDay() + 7) % 7;
+  d.setUTCDate(d.getUTCDate() + diff);
+  return d;
+}
+function lastFridayOfMonth(year, monthIndex0){
+  const d = new Date(Date.UTC(year, monthIndex0+1, 0));
+  const back = (d.getUTCDay() - 5 + 7) % 7;
+  d.setUTCDate(d.getUTCDate() - back);
+  return d;
+}
+function nextOptionsExpiry(fromUTCMidnight){
+  let y = fromUTCMidnight.getUTCFullYear(), m = fromUTCMidnight.getUTCMonth();
+  let cand = lastFridayOfMonth(y,m);
+  if(remDateOnly(cand) < remDateOnly(fromUTCMidnight)){
+    m += 1; if(m>11){ m=0; y+=1; }
+    cand = lastFridayOfMonth(y,m);
+  }
+  return cand;
+}
+
+const REM_MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+function remFmtDate(d){ return `${d.getUTCDate()} ${REM_MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }
+
+function renderReminder(){
+  const now = new Date();
+  const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+
+  const future = ALL_SCHEDULED
+    .map(e=>({name:e.name, flag:e.flag, d:new Date(e.date+'T'+e.time+':00Z')}))
+    .filter(e=>remDateOnly(e.d) >= today);
+
+  const jc = nextJoblessClaims(today);
+  const oe = nextOptionsExpiry(today);
+
+  const combined = future.concat([
+    {name:'Initial Jobless Claims', flag:'🇺🇸', d:jc},
+    {name:'Options Expiry (Bulanan)', flag:'📈', d:oe},
+  ]).sort((a,b)=>{
+    const diff = remDateOnly(a.d) - remDateOnly(b.d);
+    if(diff!==0) return diff;
+    return REM_PRIORITY.indexOf(a.name) - REM_PRIORITY.indexOf(b.name);
+  });
+
+  const nearest = combined[0];
+  const daysToNearest = remDaysBetween(today, nearest.d);
+  document.getElementById('rem-hero-name').textContent = (nearest.flag?nearest.flag+' ':'') + nearest.name;
+  document.getElementById('rem-hero-num').textContent = daysToNearest;
+  document.getElementById('rem-hero-sub').textContent = remFmtDate(nearest.d);
+
+  const ringPct = Math.round(100 - Math.min(daysToNearest,30)/30*95);
+  document.getElementById('rem-ring').style.setProperty('--rem-pct', ringPct);
+
+  const fomcEvent = future.find(e=>e.name==='FOMC Rate Decision');
+  document.getElementById('rem-fomc-date').textContent = fomcEvent ? remFmtDate(fomcEvent.d) : 'belum rilis resmi';
+  document.getElementById('rem-fomc-days').textContent = fomcEvent ? remDaysBetween(today,fomcEvent.d)+' hari lagi' : '—';
+
+  document.getElementById('rem-jc-date').textContent = remFmtDate(jc);
+  document.getElementById('rem-jc-days').textContent = remDaysBetween(today,jc)+' hari lagi';
+
+  document.getElementById('rem-oe-date').textContent = remFmtDate(oe);
+  document.getElementById('rem-oe-days').textContent = remDaysBetween(today,oe)+' hari lagi';
+
+  const yearEnd = new Date(Date.UTC(today.getUTCFullYear(),11,31));
+  const daysLeftYear = remDaysBetween(today,yearEnd);
+  document.getElementById('rem-focus').innerHTML =
+    `<span><b>Sisa ${daysLeftYear} hari</b> di ${today.getUTCFullYear()} · jadwal di atas diurutkan otomatis tiap hari.</span>`+
+    `<span class="rem-verified">Cross-check manual ke situs resmi tiap bank sentral & BLS/BEA · verifikasi terakhir 18 Jul 2026</span>`;
+}
+renderReminder();
+setInterval(()=>window.renderReminder(), 60000);
+</script>
+<script src="live.js"></script>
+<script src="news.js"></script>
+</body>
+</html>
