@@ -34,6 +34,38 @@ window.setInd = pick;
 window.setGroup = g => { ST.group = g; pick(IND_GROUPS.find(x=>x.id===g).inds[0].id); };
 window.setDir = d => { ST.dir = d; renderBoard(); info(); };
 
+/* ── KESIMPULAN: gabungan semua arah FRED x skor di tabel C ── */
+const BATAS = 0.3;   // |nilai| di bawah ini = TUNGGU
+function summary(){
+  let box = $('sum-box');
+  if(!box){
+    box = document.createElement('div'); box.id='sum-box'; box.className='reminder-panel';
+    $('tab-signals').before(box);
+  }
+  const used = Object.keys(C).filter(k=>!CG[k] && MACRO.indicators[k]?.dir);
+  const assets = [...new Set(SECTIONS.flatMap(sec=>sec.assets.map(a=>a.id)))];
+  const rows = assets.map(a=>{
+    let sum=0, max=0; const pro=[], con=[];
+    for(const k of used){
+      const v = (C[k][a]||0)*MACRO.indicators[k].dir;
+      if(!v) continue;
+      sum+=v; max+=Math.abs(v);
+      (v>0?pro:con).push(k+(MACRO.indicators[k].dir>0?'↑':'↓'));
+    }
+    return {a, r: max?sum/max:0, n:pro.length+con.length, pro, con};
+  });
+  const group = (title,color,list)=>`<div style="margin-top:8px"><b style="color:${color}">${title} (${list.length})</b>${list.map(x=>
+    `<details style="padding:3px 0;border-bottom:1px solid var(--line)"><summary style="cursor:pointer"><b>${x.a}</b> · ${sign(x.r*100,0)} · ${x.pro.length} mendukung naik, ${x.con.length} turun</summary>
+     <div style="color:var(--ink-dim);padding:3px 0 3px 14px">Naik: ${x.pro.join(', ')||'—'}<br>Turun: ${x.con.join(', ')||'—'}</div></details>`).join('')||'<div style="color:var(--ink-faint)">tidak ada</div>'}</div>`;
+  const long = rows.filter(x=>x.n>=3 && x.r>=BATAS).sort((a,b)=>b.r-a.r);
+  const short = rows.filter(x=>x.n>=3 && x.r<=-BATAS).sort((a,b)=>a.r-b.r);
+  const wait = rows.filter(x=>!long.includes(x) && !short.includes(x));
+  box.innerHTML = `<div class="live-box" style="font-family:var(--mono);font-size:11px">
+    <div class="live-head"><span>KESIMPULAN MAKRO (BIAS, BUKAN SINYAL ENTRY)</span><span>${used.length} indikator FRED · skala -100 s/d +100</span></div>
+    ${group('LONG','var(--signal)',long)}${group('SHORT','var(--loss)',short)}${group('TUNGGU','var(--ink-dim)',wait)}
+    <div style="margin-top:8px;color:var(--ink-faint);font-size:9px">Dihitung dari skor korelasi buatan sendiri, belum di-backtest. Semua indikator berbobot sama. Klik aset untuk rinciannya.</div></div>`;
+}
+
 /* ── harga CEX vs DEX ── */
 async function cex(){
   try{
@@ -148,6 +180,7 @@ async function macro(){
     $('fred-status').textContent = `FRED diperbarui ${new Date(MACRO.generatedAt).toLocaleString('id-ID')}${age>24?' ⚠ lebih dari 24 jam, cek GitHub Actions':''}`;
     applyReleases();
     pick(ST.ind);
+    summary();
     correlations();
   }catch(e){
     $('fred-status').textContent = 'data/macro.json belum ada. Jalankan workflow "Sync FRED".';
