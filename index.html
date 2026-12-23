@@ -381,6 +381,13 @@ body{
 #live-info{padding:6px 16px;font-family:var(--mono);font-size:10px;color:var(--ink-dim);border-bottom:1px solid var(--line)}
 .fred-note{max-width:1200px;margin:0 auto;padding:0 16px 30px;font-size:9px;color:var(--ink-faint);font-family:var(--mono)}
 </style>
+<style id="pro">
+:root{--void:#000;--panel:#0b0e13;--panel2:#10141b;--panel3:#161b24;--line:#232a35;--line2:#323b49;--signal:#ffa028;--signal-dim:#c97c14;--signal-glow:transparent;--amber-glow:transparent;--loss-glow:transparent;--r-xs:0;--r-sm:2px;--r-md:2px;--r-lg:2px;--r-full:2px}
+html body{background:#000!important;border-top:2px solid #ffa028}
+html *{text-shadow:none!important;box-shadow:none!important;animation:none!important}
+.nav-item[onclick*="'market'"],.nav-item[onclick*="'cal'"]{display:none!important}
+</style>
+<script>addEventListener('load',()=>setTimeout(()=>document.querySelectorAll('.nav-item').forEach(b=>b.textContent=b.textContent.replace(/[^\x20-\x7E]/g,'').trim()),300))</script>
 </head>
 <body>
 
