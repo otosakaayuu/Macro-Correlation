@@ -370,6 +370,16 @@ body{
   .rem-hero{flex-direction:column;align-items:flex-start;gap:12px}
   .rem-ring{align-self:flex-end}
 }
+
+/* ═══════ LIVE DATA ═══════ */
+.live-box{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 14px;margin-bottom:10px;overflow-x:auto}
+.live-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:9px;color:var(--ink-faint);letter-spacing:.08em;margin-bottom:6px}
+.live-tbl{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px}
+.live-tbl th{font-size:9px;color:var(--ink-faint);text-align:right;padding:3px 6px;border-bottom:1px solid var(--line)}
+.live-tbl td{text-align:right;padding:3px 6px;white-space:nowrap}
+.live-tbl th:first-child,.live-tbl td:first-child{text-align:left}
+#live-info{padding:6px 16px;font-family:var(--mono);font-size:10px;color:var(--ink-dim);border-bottom:1px solid var(--line)}
+.fred-note{max-width:1200px;margin:0 auto;padding:0 16px 30px;font-size:9px;color:var(--ink-faint);font-family:var(--mono)}
 </style>
 </head>
 <body>
@@ -447,6 +457,16 @@ body{
   <div class="rem-focus" id="rem-focus">Menghitung…</div>
 </div>
 
+<div class="reminder-panel">
+  <div class="live-box">
+    <div class="live-head"><span>HARGA LIVE · CEX vs DEX</span><span id="px-status">memuat…</span></div>
+    <table class="live-tbl">
+      <thead><tr><th>ASET</th><th id="px-cex">CEX</th><th>24J</th><th>HYPERLIQUID PERP</th><th>SELISIH</th><th>FUNDING/JAM</th></tr></thead>
+      <tbody id="px-body"></tbody>
+    </table>
+  </div>
+</div>
+
 <div class="tab-pane on" id="tab-signals">
   <div class="sb-toolbar">
     <div class="sb-row">
@@ -468,6 +488,7 @@ body{
     <div class="ib-sep"></div>
     <span class="ib-desc" id="ib-desc">--</span>
   </div>
+  <div id="live-info">Memuat data…</div>
   <div class="board-wrap">
     <div class="legend-row">
       <div class="leg-item"><span class="badge b-s2">LONG ↑↑</span><span class="leg-note">Bullish kuat</span></div>
@@ -487,6 +508,13 @@ body{
     <div class="shocks-header">
       <h2>⚡ Correlation Shock Map</h2>
       <p>Kalau <strong>A bergerak</strong>, biasanya <strong>B ikut bergerak</strong>. Ini kecenderungan historis — bukan garansi. Konfirmasi selalu dengan konteks pasar saat ini.</p>
+    </div>
+    <div class="live-box">
+      <div class="live-head"><span>KORELASI TERUKUR: BTC vs MAKRO (return harian)</span><span>-1 berlawanan · 0 tak terkait · +1 searah</span></div>
+      <table class="live-tbl">
+        <thead><tr><th>ASET MAKRO</th><th>30 HARI</th><th>90 HARI</th><th>DATA S/D</th></tr></thead>
+        <tbody id="corr-body"><tr><td colspan="4">Menunggu data FRED…</td></tr></tbody>
+      </table>
     </div>
     <div class="shocks-grid" id="shock-grid"></div>
   </div>
@@ -523,6 +551,8 @@ body{
     </div>
   </div>
 </div>
+
+<div class="fred-note"><div id="fred-status"></div>This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.</div>
 
 <script>
 function pad(n){return String(n).padStart(2,'0')}
@@ -631,7 +661,7 @@ const REASONS={
 function getReason(id,ind,s,dir){
   if(!s||s===0)return null;
   const m=REASONS[id];
-  if(m&&m[ind])return m[ind];
+  if(m&&m[ind])return dir===1?m[ind]:`${ind} turun → efek kebalikan: ${id} cenderung ${s>0?'naik':'turun'}.`;
   if(id.length===6){
     const sc=s,bull=sc>0,st=Math.abs(sc)===2;
     if(ind==='DXY')return `Dollar ${dir===1?'menguat':'melemah'} → ${id} ${bull?'naik':'turun'}${st?' kuat':''}.`;
@@ -1153,7 +1183,8 @@ function renderReminder(){
     `<span class="rem-verified">Cross-check manual ke situs resmi tiap bank sentral & BLS/BEA · verifikasi terakhir 18 Jul 2026</span>`;
 }
 renderReminder();
-setInterval(renderReminder, 60000);
+setInterval(()=>window.renderReminder(), 60000);
 </script>
+<script src="live.js"></script>
 </body>
 </html>
