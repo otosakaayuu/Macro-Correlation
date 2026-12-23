@@ -141,7 +141,9 @@ function applyReleases(){
 }
 async function macro(){
   try{
-    MACRO = await getJSON('data/macro.json?t='+Date.now());
+    // baca dari repo dulu: commit bot tidak selalu memicu GitHub Pages terbit ulang
+    MACRO = await getJSON('https://raw.githubusercontent.com/otosakaayuu/Macro-Correlation/main/data/macro.json')
+      .catch(()=>getJSON('data/macro.json?t='+Date.now()));
     const age = (Date.now()-new Date(MACRO.generatedAt))/3600000;
     $('fred-status').textContent = `FRED diperbarui ${new Date(MACRO.generatedAt).toLocaleString('id-ID')}${age>24?' ⚠ lebih dari 24 jam, cek GitHub Actions':''}`;
     applyReleases();
