@@ -36,11 +36,57 @@ window.setDir = d => { ST.dir = d; renderBoard(); info(); };
 
 /* ── KESIMPULAN: gabungan semua arah FRED x skor di tabel C ── */
 const BATAS = 0.3;   // |nilai| di bawah ini = TUNGGU
+const UTAMA = ['BTC','ETH','GOLD','OIL','SPY','QQQ'];
+const openSet = new Set();
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+#sum-box{font-family:var(--sans);padding-bottom:12px}
+.sm-h{font-size:15px;font-weight:700;margin:4px 0 2px}
+.sm-s{font-size:11px;color:var(--ink-dim);margin-bottom:10px;line-height:1.5}
+.sm-kpi{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
+.sm-k{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:8px 10px}
+.sm-k span{display:block;font-size:10px;color:var(--ink-dim)}
+.sm-k b{font-family:var(--mono);font-size:18px}
+.sm-k i{display:block;font-style:normal;font-family:var(--mono);font-size:10px;color:var(--ink-dim)}
+.sm-main{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.sm-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:start}
+.sm-col{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:var(--r-md);padding:8px}
+.sm-col h4{font-size:12px;color:var(--c);margin:0 0 6px}
+.sm-a{--c:var(--ink-dim);background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);margin-bottom:5px}
+.sm-a.L{--c:var(--signal)} .sm-a.S{--c:var(--loss)}
+.sm-main .sm-a{border-left:4px solid var(--c);margin:0}
+.sm-a summary{list-style:none;cursor:pointer;padding:8px 10px}
+.sm-a summary::-webkit-details-marker{display:none}
+.sm-top{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-weight:700;font-size:13px}
+.sm-tag{font-size:11px;color:var(--c);border:1px solid var(--c);border-radius:var(--r-full);padding:1px 9px}
+.sm-bar{position:relative;height:6px;background:var(--line);border-radius:3px;margin:7px 0 4px}
+.sm-bar:after{content:'';position:absolute;left:50%;top:-2px;width:1px;height:10px;background:var(--ink-dim)}
+.sm-bar em{position:absolute;top:0;height:6px;border-radius:3px;background:var(--c)}
+.sm-meta{display:flex;justify-content:space-between;font-size:10px;color:var(--ink-dim)}
+.sm-why{padding:0 10px 9px;font-size:10px;color:var(--ink-dim)}
+.sm-chip{display:inline-block;font-family:var(--mono);border:1px solid var(--line2);border-radius:var(--r-sm);padding:1px 6px;margin:2px}
+@media(max-width:900px){.sm-kpi{grid-template-columns:repeat(3,1fr)}.sm-main,.sm-cols{grid-template-columns:1fr}}
+</style>`);
+
+function assetCard(x){
+  const t = x.side, v = Math.round(x.r*100);
+  const few = x.pro.length+x.con.length<3;
+  const label = few?'DATA KURANG':t==='L'?'▲ LONG':t==='S'?'▼ SHORT':'● TUNGGU';
+  const w = few?0:v;
+  const chips = (l,c) => l.map(k=>`<span class="sm-chip" style="color:${c}">${k}</span>`).join('') || '—';
+  return `<details class="sm-a ${t}" data-a="${x.a}"${openSet.has(x.a)?' open':''}><summary>
+    <div class="sm-top"><span>${x.a}</span><span class="sm-tag">${label}</span></div>
+    <div class="sm-bar"><em style="left:${w<0?50+w/2:50}%;width:${Math.abs(w)/2}%"></em></div>
+    <div class="sm-meta"><span>Skor ${few?'—':sign(v,0)}</span><span>${x.pro.length} naik · ${x.con.length} turun · klik ▾</span></div>
+  </summary><div class="sm-why">Mendorong naik: ${chips(x.pro,'var(--signal)')}<br>Mendorong turun: ${chips(x.con,'var(--loss)')}</div></details>`;
+}
+
 function summary(){
   let box = $('sum-box');
   if(!box){
     box = document.createElement('div'); box.id='sum-box'; box.className='reminder-panel';
-    $('tab-signals').before(box);
+    $('tab-signals').prepend(box);
+    box.addEventListener('toggle', e=>{ const a=e.target.dataset.a; if(a) e.target.open?openSet.add(a):openSet.delete(a); }, true);
   }
   const used = Object.keys(C).filter(k=>!CG[k] && MACRO.indicators[k]?.dir);
   const assets = [...new Set(SECTIONS.flatMap(sec=>sec.assets.map(a=>a.id)))];
@@ -50,20 +96,23 @@ function summary(){
       const v = (C[k][a]||0)*MACRO.indicators[k].dir;
       if(!v) continue;
       sum+=v; max+=Math.abs(v);
-      (v>0?pro:con).push(k+(MACRO.indicators[k].dir>0?'↑':'↓'));
+      (v>0?pro:con).push(k+(MACRO.indicators[k].dir>0?' ↑':' ↓'));
     }
-    return {a, r: max?sum/max:0, n:pro.length+con.length, pro, con};
+    const r = max?sum/max:0, enough = pro.length+con.length>=3;
+    return {a, r, pro, con, side: enough&&r>=BATAS?'L':enough&&r<=-BATAS?'S':'W'};
   });
-  const group = (title,color,list)=>`<div style="margin-top:8px"><b style="color:${color}">${title} (${list.length})</b>${list.map(x=>
-    `<details style="padding:3px 0;border-bottom:1px solid var(--line)"><summary style="cursor:pointer"><b>${x.a}</b> · ${sign(x.r*100,0)} · ${x.pro.length} mendukung naik, ${x.con.length} turun</summary>
-     <div style="color:var(--ink-dim);padding:3px 0 3px 14px">Naik: ${x.pro.join(', ')||'—'}<br>Turun: ${x.con.join(', ')||'—'}</div></details>`).join('')||'<div style="color:var(--ink-faint)">tidak ada</div>'}</div>`;
-  const long = rows.filter(x=>x.n>=3 && x.r>=BATAS).sort((a,b)=>b.r-a.r);
-  const short = rows.filter(x=>x.n>=3 && x.r<=-BATAS).sort((a,b)=>a.r-b.r);
-  const wait = rows.filter(x=>!long.includes(x) && !short.includes(x));
-  box.innerHTML = `<div class="live-box" style="font-family:var(--mono);font-size:11px">
-    <div class="live-head"><span>KESIMPULAN MAKRO (BIAS, BUKAN SINYAL ENTRY)</span><span>${used.length} indikator FRED · skala -100 s/d +100</span></div>
-    ${group('LONG','var(--signal)',long)}${group('SHORT','var(--loss)',short)}${group('TUNGGU','var(--ink-dim)',wait)}
-    <div style="margin-top:8px;color:var(--ink-faint);font-size:9px">Dihitung dari skor korelasi buatan sendiri, belum di-backtest. Semua indikator berbobot sama. Klik aset untuk rinciannya.</div></div>`;
+  const kpi = [['DXY','Dollar (broad)',''],['VIX','VIX (rasa takut)',''],['US10Y','Yield US 10Y','%'],['FEDFUNDS','Suku bunga Fed','%'],['CPIAUCSL','Inflasi CPI (YoY)','%'],['UNRATE','Pengangguran','%']]
+    .map(([k,n,u])=>{ const m=MACRO.indicators[k]; if(!m) return '';
+      return `<div class="sm-k"><span>${n}</span><b>${num(m.value)}${u}</b><i>${m.dir>0?'▲ naik':m.dir<0?'▼ turun':'● datar'} ${sign(m.change)}</i><i>per ${m.date}</i></div>`; }).join('');
+  const rest = rows.filter(x=>!UTAMA.includes(x.a));
+  const col = (title,side,color) => { const l = rest.filter(x=>x.side===side).sort((a,b)=>Math.abs(b.r)-Math.abs(a.r));
+    return `<div class="sm-col" style="--c:${color}"><h4>${title} (${l.length})</h4>${l.map(assetCard).join('')||'<div class="sm-meta">tidak ada</div>'}</div>`; };
+  box.innerHTML = `
+    <div class="sm-h">Kesimpulan Makro Hari Ini</div>
+    <div class="sm-s">Arah besar dari ${used.length} indikator FRED. Skor -100 (kuat turun) sampai +100 (kuat naik). Ini bias, <b>bukan sinyal entry</b>, dan tabel skornya belum di-backtest.</div>
+    <div class="sm-kpi">${kpi}</div>
+    <div class="sm-main">${UTAMA.map(a=>assetCard(rows.find(x=>x.a===a))).join('')}</div>
+    <div class="sm-cols">${col('▲ FX LONG','L','var(--signal)')}${col('▼ FX SHORT','S','var(--loss)')}${col('● TUNGGU','W','var(--ink-dim)')}</div>`;
 }
 
 /* ── harga CEX vs DEX ── */
