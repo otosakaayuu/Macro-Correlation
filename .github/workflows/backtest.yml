@@ -1,0 +1,12 @@
+name: Backtest
+on: workflow_dispatch
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: set -o pipefail; node scripts/backtest.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
