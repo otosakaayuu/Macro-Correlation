@@ -46,6 +46,8 @@ window.setDir = d => { ST.dir = d; renderBoard(); info(); };
 
 /* ── KESIMPULAN: gabungan semua arah FRED x skor di tabel C ── */
 const BATAS = 0.3;   // |nilai| di bawah ini = TUNGGU
+// kekuatan indikator: 3 kuat, 2 sedang, sisanya 1
+const KUAT = {US02Y:3,DXY:3,CPIAUCSL:3,PCEPILFE:3,VIX:3,FEDFUNDS:2,US10Y:2,UNRATE:2,WALCL:2};
 const UTAMA = ['BTC','ETH','GOLD','OIL','SPY','QQQ'];
 const openSet = new Set();
 
@@ -103,7 +105,7 @@ function summary(){
   const rows = assets.map(a=>{
     let sum=0, max=0; const pro=[], con=[];
     for(const k of used){
-      const v = (C[k][a]||0)*MACRO.indicators[k].dir;
+      const v = (C[k][a]||0)*MACRO.indicators[k].dir*(KUAT[k]||1);
       if(!v) continue;
       sum+=v; max+=Math.abs(v);
       (v>0?pro:con).push(k+(MACRO.indicators[k].dir>0?' ↑':' ↓'));
