@@ -64,7 +64,10 @@ for (const [key, s] of Object.entries(SERIES)) {
     const json = await fred('series/observations', { series_id: s.id, sort_order: 'desc', limit: 300 });
     let obs = json.observations.filter(o => o.value !== '.').map(o => [o.date, Number(o.value)]).reverse();
     // RRPONTSYD dan seri lain sudah dalam satuan yang tertulis di label
-    if (s.yoy) obs = obs.slice(s.yoy).map(([d, v], i) => [d, (v / obs[i][1] - 1) * 100]);
+    if (s.yoy) { // bandingkan tanggal yang sama setahun lalu, bukan mundur sekian baris
+      const by = new Map(obs);
+      obs = obs.map(([d, v]) => [d, (v / by.get((d.slice(0, 4) - 1) + d.slice(4)) - 1) * 100]).filter(o => Number.isFinite(o[1]));
+    }
     const last = obs.at(-1), ref = obs.at(-1 - s.lag);
     const change = last[1] - ref[1];
     out.indicators[key] = {
